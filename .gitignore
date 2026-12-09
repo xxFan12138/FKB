@@ -14,10 +14,11 @@ config.json
 fkb_debug.log
 *.log
 
-# ---------- 可执行文件与安装包：体积大，走 GitHub Releases ----------
+# ---------- 可执行文件与安装包 ----------
+# 例外：docs/dl/ 是官网的下载目录，必须进仓库，否则线上按钮点下去是 404。
 *.exe
+!docs/dl/*.exe
 *.zip
-docs/dl/
 redist/*.exe
 
 # ---------- 另一个项目，别混进 FKB 仓库 ----------
