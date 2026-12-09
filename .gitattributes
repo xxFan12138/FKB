@@ -1,0 +1,12 @@
+# 统一换行，避免 Windows 上 clone 下来 .sh 变成 CRLF 后跑不起来
+* text=auto
+
+*.sh   text eol=lf
+*.py   text eol=lf
+*.html text eol=lf
+*.md   text eol=lf
+*.spec text eol=lf
+*.txt  text eol=lf
+
+*.ico  binary
+*.exe  binary
