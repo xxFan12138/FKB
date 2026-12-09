@@ -9,6 +9,9 @@ FKB 是一款 Windows 下的按键浮层工具，为手部操作不便的玩家�
 - 单文件免安装，双击即用
 - 运行态按钮真镂空，不遮挡游戏画面
 
+> 官网（GitHub Pages）：<https://xxfan12138.github.io/FKB/>
+> 国内访问 `github.io` 时好时坏，打不开就直连仓库里的 `docs/dl/` 下载。
+
 ---
 
 ## 功能
@@ -29,7 +32,12 @@ FKB 是一款 Windows 下的按键浮层工具，为手部操作不便的玩家�
 
 ## 下载
 
-到仓库的 **Releases** 页面下载最新版 `FKB.exe`。
+| 文件 | 位置 | 说明 |
+|---|---|---|
+| `FKB1.8.exe` | [docs/dl/FKB1.8.exe](docs/dl/FKB1.8.exe) | 主程序，12.51 MB |
+| `ViGEmBus_1.22.0_x64_x86_arm64.exe` | [docs/dl/](docs/dl/) | 虚拟手柄驱动，5.99 MB |
+
+也可以直接打开官网下载：<https://xxfan12138.github.io/FKB/>
 
 如果要用**手柄模式**，还需要安装虚拟手柄驱动 **ViGEmBus 1.22.0**：
 
@@ -111,8 +119,9 @@ FKB1.8（…）.py       主程序（单文件 Tkinter）
 FKB.spec             PyInstaller 打包配置
 resources/icon.ico   图标
 tests/               测试套件（5 组）
-docs/                官网静态页（GitHub Pages 可直接用 /docs）
-redist/              驱动安装包与安装说明（不发进 git，见 Releases）
+docs/                官网静态页（GitHub Pages 用 /docs 目录发布）
+docs/dl/             官网的下载文件，页面上两个下载按钮指向这里
+redist/              本地分发用（驱动安装包 + 安装说明，不进 git）
 ```
 
 ---
