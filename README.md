@@ -13,6 +13,7 @@ FKB 是一款 Windows 下的屏幕键盘工具。任意键盘按键、任意手�
 - 不需要注册、不联网、不上传任何数据
 - 单文件免安装，双击即用
 - 运行态按钮真镂空，不遮挡游戏画面
+- 免费使用，**禁止商用**（见 [LICENSE](LICENSE)）
 
 > 官网（GitHub Pages）：<https://xxfan12138.github.io/FKB/>
 > 国内访问 `github.io` 时好时坏，打不开就直连仓库里的 `docs/dl/` 下载。
@@ -146,9 +147,17 @@ redist/              本地分发用（驱动安装包 + 安装说明，不进 g
 
 ## 许可证
 
-[MIT License](LICENSE) © 2026 xxFan12138
+[PolyForm Noncommercial License 1.0.0](LICENSE) © 2026 xxFan12138
 
-可以自由使用、修改、分发、商用，保留版权声明即可。
+**不允许商业使用。**
+
+- ✅ 个人使用、学习、研究、兴趣项目 —— 随便用
+- ✅ 慈善组织、教育机构、公共研究机构、公共安全或卫生机构、环保组织、政府机构 —— 免费使用
+- ✅ 可以修改、可以分发，但必须带上这份许可与版权声明
+- ❌ 不能拿去卖钱，不能做成收费产品
+- ❌ 不能在商业业务中作为生产工具使用
+
+需要商用授权请先联系作者。
 
 ## 说明
 
@@ -170,6 +179,7 @@ click or the scroll wheel, with a different key for each. One mouse, dozens of k
 - No account, no installer, no network access, no telemetry
 - A single portable `.exe`; double-click to run
 - Blocks are genuinely hollowed out at runtime, so they never cover the game
+- Free to use, **not for commercial use** (see [LICENSE](LICENSE))
 
 > Website: <https://xxfan12138.github.io/FKB/>
 > `github.io` can be slow or unreachable from mainland China. If it does not load, download the
@@ -311,9 +321,18 @@ A few non-obvious points, all of them learned the hard way:
 
 ## License
 
-[MIT License](LICENSE) © 2026 xxFan12138
+[PolyForm Noncommercial License 1.0.0](LICENSE) © 2026 xxFan12138
 
-Free to use, modify, redistribute and sell, provided the copyright notice is retained.
+**Commercial use is not permitted.**
+
+- ✅ Personal use, study, research and hobby projects — free
+- ✅ Charitable, educational, public research, public safety or health, environmental and government
+  organizations — free
+- ✅ You may modify and redistribute it, provided this license and the copyright notice travel with it
+- ❌ No selling it or building a paid product on it
+- ❌ No using it as a production tool inside a business
+
+A commercial license is available on request — contact the author.
 
 ## Disclaimer
 
