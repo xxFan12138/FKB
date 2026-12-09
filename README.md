@@ -1,5 +1,7 @@
 # FKB
 
+**中文** · [English](#fkb-english)
+
 **高度自定义的屏幕键盘，鼠标划过就触发。**
 
 FKB 是一款 Windows 下的屏幕键盘工具。任意键盘按键、任意手柄按键，都能摆成屏幕上的方块；
@@ -151,3 +153,171 @@ redist/              本地分发用（驱动安装包 + 安装说明，不进 g
 ## 说明
 
 FKB 不读取游戏内存、不修改游戏文件、不做画面识别。它做的事情和你在键盘上按键完全一样 —— 只是把「手按键盘」换成了「鼠标划过方块」。仍建议只在单机、本地合作或允许键鼠的游戏中使用。
+
+---
+
+# FKB (English)
+
+**A fully customizable on-screen keyboard — hover, and the key is pressed.**
+
+FKB is an on-screen keyboard for Windows. Any keyboard key or gamepad button can be placed as a
+block anywhere on screen. Move the cursor into a block and its key is held down; move out and it is
+released — no click involved at any point. Each block can also be bound to left / right / middle
+click or the scroll wheel, with a different key for each. One mouse, dozens of keys, at speed.
+
+- **Fully customizable** — position, size, shape and bound keys are all yours to decide
+- **Hover to trigger** — no clicking required
+- No account, no installer, no network access, no telemetry
+- A single portable `.exe`; double-click to run
+- Blocks are genuinely hollowed out at runtime, so they never cover the game
+
+> Website: <https://xxfan12138.github.io/FKB/>
+> `github.io` can be slow or unreachable from mainland China. If it does not load, download the
+> files straight from [`docs/dl/`](docs/dl/).
+
+---
+
+## Features
+
+| Feature | Description |
+|---|---|
+| Hover to trigger | Cursor entering a block holds its key down; leaving releases it. No click involved. |
+| Fully customizable | Position, size, rectangle or circle, single key or key combo — all configurable |
+| Keyboard + gamepad | A block can send keyboard keys or virtual Xbox 360 gamepad buttons; mix both on one screen |
+| Four trigger modes | Hover / left / right / middle click / wheel, each bindable to a different key |
+| True hollow rendering | Transparent interior at runtime, only a thin outline and a label remain |
+| Drag and resize | Move and resize freely; rectangle and circle shapes |
+| Marquee drag | Box-select a group and move it like desktop icons |
+| Switchable profiles | One profile per game, swapped in one click, position and size restored |
+| Single key / combo / hold / repeat | Hold a key down, or fire a sequence |
+| Adjustable opacity | Affects the outline and label only, never the hit area |
+| Import / export | Save a layout to a file and move it to another machine |
+
+---
+
+## Download
+
+| File | Location | Notes |
+|---|---|---|
+| `FKB1.8.exe` | [`docs/dl/FKB1.8.exe`](docs/dl/FKB1.8.exe) | Main program, 12.51 MB |
+| `ViGEmBus_1.22.0_x64_x86_arm64.exe` | [`docs/dl/`](docs/dl/) | Virtual gamepad driver, 5.99 MB |
+
+The driver is only needed for **gamepad mode**. Keyboard-only usage does not require it.
+
+ViGEmBus is a kernel driver, so **reboot after installing** — otherwise the virtual gamepad will not
+be available. Official release page:
+<https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0>
+
+---
+
+## Usage
+
+1. Right-click `FKB.exe` → **Run as administrator**.
+   This is mandatory: without elevation the key events are blocked outside the app.
+2. Click **+** in the bottom-right corner to create a block, then drag it where you want it.
+3. Double-click the block to bind the key it should send.
+4. Switch to **Run** mode. Blocks become semi-transparent and hollow, and hovering over one now
+   triggers it.
+
+Each game can keep its own profile; a "switch profile" block swaps the entire layout in one click,
+restoring positions and sizes.
+
+---
+
+## Run from source
+
+Requires Python 3.13+ with tkinter:
+
+```bash
+pip install keyboard vgamepad
+python "FKB1.8（新增运行一键切换配置功能）.py"
+```
+
+> Running from source does **not** self-elevate. Open the terminal as administrator yourself.
+
+---
+
+## Build
+
+```bash
+py -3.14 -m PyInstaller --noconfirm --clean FKB.spec
+```
+
+Output is `dist/FKB.exe`, about 12.5 MB, with an embedded `requireAdministrator` manifest.
+
+- The entry filename inside `FKB.spec` must match the actual source filename. Renaming the source
+  means editing that line, or the build fails to find the entry point.
+- `ViGEmClient.dll` must be listed in `binaries` manually. It is loaded at runtime via ctypes from a
+  relative path, so PyInstaller's static analysis never sees it.
+
+---
+
+## Tests
+
+```bash
+bash tests/run_all.sh
+```
+
+5 groups, 297 checks in total. Exit code 0 only if everything passes.
+
+| Group | Covers | # |
+|---|---|---|
+| `main_check.py` | Cold start / add & delete / drag / bounds / resize / circle / marquee / import-export / bad config / opacity / key-hold counting / mode switching | 90 |
+| `hitlayer_check.py` | Invisible hit layer: creation, teardown, geometry sync | 25 |
+| `hollow_check.py` | Real hollowing (sampled from screen pixels) / circle not hollowed / selection box not stealing clicks | 36 |
+| `switch_cfg_check.py` | Profile-switch blocks: fields / settings page / persistence / runtime switching / position & size presets / multi-block compatibility | 109 |
+| `vigem_check.py` | Driver install chain: locating the installer / silent switches / service state / three-level fallback | 37 |
+
+The harness (`tests/_harness.py`) does a few necessary things:
+
+- auto-detects the newest `FKB*.py`, so **renaming the source doesn't break the tests**
+- stubs `shell32.IsUserAnAdmin` (otherwise importing the module silently relaunches it elevated)
+- blocks `sc` / `winget` / `pip install` / `*vigem*.exe` (otherwise one test run reinstalls the
+  system driver)
+- sets `FKB_NO_VIGEM_INSTALL=1` to skip the driver install flow
+
+---
+
+## Project layout
+
+```
+FKB1.8（…）.py       Main program (single-file Tkinter)
+FKB.spec            PyInstaller configuration
+resources/icon.ico  Icon
+tests/              Test suite (5 groups)
+docs/               Website (published by GitHub Pages from /docs)
+docs/dl/            Downloadable files referenced by the website
+redist/             Local distribution only (driver installer + notes, not in git)
+```
+
+---
+
+## Implementation notes
+
+A few non-obvious points, all of them learned the hard way:
+
+- **True hollowing uses a color key**: `-transparentcolor "#010001"`. Keyed-out pixels are both
+  invisible *and* excluded from hit testing, which is why run mode needs an invisible
+  `alpha=0.008` hit layer underneath — otherwise blocks become "visible but unclickable".
+- **Always get the top-level window handle with `GetAncestor(GA_ROOT)`**, never `GetParent`.
+  An unmapped Toplevel returns 0 from `GetParent`, and falling back to `winfo_id()` applies the
+  style to an inner child window, failing silently.
+- **Profile switching must be deferred with `after(0)`**: the frame loop is iterating the button
+  list at that moment, and swapping it in place would leave the current frame holding dead objects.
+- **`cfg_pos` is keyed by profile file path, not by action**: the same block can be carried into a
+  profile by a different switch block, so looking it up by file is the only reliable key.
+
+---
+
+## License
+
+[MIT License](LICENSE) © 2026 xxFan12138
+
+Free to use, modify, redistribute and sell, provided the copyright notice is retained.
+
+## Disclaimer
+
+FKB does not read game memory, modify game files, or perform screen recognition. It does exactly
+what pressing a key on your keyboard does — it simply replaces "hand on keyboard" with "cursor over
+a block". It is still advisable to use it in single-player, local co-op, or games that permit
+keyboard and mouse input.
