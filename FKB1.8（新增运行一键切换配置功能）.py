@@ -1196,9 +1196,15 @@ class FloatingApp:
         self.ball_win_start_x = 0
         self.ball_win_start_y = 0
         self.ball_click_time = 0
-        self.dragging_ball = False
-        self.ball_dragging = False
-        self.ball_locked_until = 0          # ★ 新增：拖拽锁定截止时间
+        # ★ 悬浮球只留一套状态机（心跳里的 _process_hidden_mode）：
+        #   ball_pressed  = 在球上按住了（拖动/点击的候选）
+        #   ball_dragging = 按住且位移已超过阈值（真的在拖）
+        #   以前还有个 dragging_ball 给 canvas 事件用，两套状态互不同步，拖动完会留脏值。
+        self.ball_pressed = False       # 按在球上了（拖动/点击候选）
+        self.ball_armed = False         # 已过锁定期，可以真的拖
+        self.ball_click_ok = True       # 这次按下允许当"点击展开"（锁定期内按下的那次不算）
+        self.ball_dragging = False      # 按住且位移已超过阈值（真的在拖）
+        self.ball_locked_until = 0      # 刚进悬浮球时的短暂锁（防同一次点击误触）
 
         self.cursor_initialized = False
 
@@ -2016,7 +2022,10 @@ class FloatingApp:
                 pass
 
     def draw_floating_ball(self):
-        """悬浮球。原来是六边形，硬邦邦的；改成圆底 + 细环 + 强调色圆心。"""
+        """悬浮球。原来是六边形，硬邦邦的；改成圆底 + 细环 + 强调色圆心。
+        ★ 不在这里绑 <Button-1>/<B1-Motion>/<ButtonRelease-1>：
+          隐藏态的点击/拖动统一由心跳 _process_hidden_mode 按真实鼠标状态处理，
+          以前 canvas item 绑定 + 心跳两套各拖各的，状态位互相踩（见 _process_hidden_mode）。"""
         cx, cy = 40, 40
         r = 25
         self.canvas.create_oval(cx - r, cy - r, cx + r, cy + r,
@@ -2026,9 +2035,6 @@ class FloatingApp:
                                 fill=COLOR_BALL_CORE, outline="", tags="float_ball")
         self.canvas.create_text(cx, cy + 32, text="展开", fill=COLOR_TEXT_DIM,
                                 font=(UI_FONT, UI_FONT_SM), tags="float_ball")
-        self.canvas.tag_bind("float_ball", "<Button-1>", self.on_ball_down)
-        self.canvas.tag_bind("float_ball", "<B1-Motion>", self.on_ball_move)
-        self.canvas.tag_bind("float_ball", "<ButtonRelease-1>", self.on_ball_up)
 
     def get_rounded_points(self, x, y, w, h, radius=None, steps=6):
         """圆角矩形顶点。包围盒严格等于 x/y/w/h，所以拖动、缩放、命中判定都不受影响。"""
@@ -2304,16 +2310,23 @@ class FloatingApp:
         self._release_all_holds()
         target_x = self.ball_x if self.ball_x is not None else self.root.winfo_x()
         target_y = self.ball_y if self.ball_y is not None else self.root.winfo_y()
+        target_x, target_y = self._clamp_ball(target_x, target_y)
         self.ball_x, self.ball_y = target_x, target_y
         self.root.geometry(f"80x80+{target_x}+{target_y}")
-        self.ball_locked_until = time.time() + 1.0
-        self.dragging_ball = False
+        # ★ 锁只用来挡「隐藏那一下的同一次点击」，0.15s 足够；原来设 1.0s，
+        #   用户隐藏完立刻去拖球会被整段吞掉（而且锁结束也不会补上，因为按下边沿已经过了）。
+        self.ball_locked_until = time.time() + 0.15
+        self.ball_pressed = False
+        self.ball_armed = False
         self.ball_dragging = False
         self._destroy_hit_layer()          # 悬浮球本身是实心的，不需要命中层
         self.redraw_all_buttons()
 
     def to_show(self):
         self.is_hidden = False
+        self.ball_pressed = False
+        self.ball_armed = False
+        self.ball_dragging = False
         self._full_reset_glory_joystick()
         geo = self.saved_geometry
         if "80x80" in geo:
@@ -3987,8 +4000,8 @@ class FloatingApp:
         try:
             busy = (self.glory_active_btn_idx is not None
                     or self.active_joystick_btn is not None
-                    or self.ball_dragging
-                    or self.dragging_ball)
+                    or self.ball_pressed
+                    or self.ball_dragging)
             self._schedule_loop(8 if busy else self.tick_delay)
         except Exception:
             pass
@@ -4175,40 +4188,94 @@ class FloatingApp:
         self.right_was_down = right_is_down
         self.middle_was_down = middle_is_down
 
-    def _process_hidden_mode(self, abs_x, abs_y, rel_x, rel_y, left, middle):
-        # ★ 锁定期间禁止拖拽
-        if time.time() < self.ball_locked_until:
-            self.dragging_ball = False
-            self.ball_dragging = False
-            if left and not self.left_was_down:
-                self.ball_click_time = time.time()  # 允许点击展开
-            return
+    # ---------- 悬浮球（隐藏态）交互 ----------
+    BALL_SIZE = 80
+    BALL_CX, BALL_CY, BALL_R = 40, 40, 25
+    BALL_TEXT_BOX = (18, 60, 62, 80)       # 球下方「展开」两个字的可点范围
+    BALL_DRAG_THRESHOLD = 3                # 位移超过这么多像素才算拖（否则算点击）
 
-        dist_sq = (rel_x - 40) ** 2 + (rel_y - 40) ** 2
-        if left and not self.left_was_down:
-            if dist_sq <= 25 ** 2:
-                self.ball_dragging = True
-                self.ball_drag_start_x = abs_x
-                self.ball_drag_start_y = abs_y
-                self.ball_win_start_x = self.root.winfo_x()
-                self.ball_win_start_y = self.root.winfo_y()
-                self.ball_click_time = time.time()
-        if self.ball_dragging:
-            if left:
+    def _ball_hit(self, rel_x, rel_y):
+        """光标是否落在球的可点区域（圆 + 下方文字）。
+        运行态隐藏时窗口是色键透明的：只有球是实像素，别处按下会穿透给游戏。
+        心跳轮询读的是全局鼠标状态，拿不到"点在哪"，所以必须按几何位置判断，
+        否则在游戏里随便一点，球就跟着光标跑了。"""
+        dx = rel_x - self.BALL_CX
+        dy = rel_y - self.BALL_CY
+        if dx * dx + dy * dy <= self.BALL_R * self.BALL_R:
+            return True
+        x0, y0, x1, y1 = self.BALL_TEXT_BOX
+        return x0 <= rel_x <= x1 and y0 <= rel_y <= y1
+
+    def _clamp_ball(self, x, y):
+        s_w = self.root.winfo_screenwidth()
+        s_h = self.root.winfo_screenheight()
+        n = self.BALL_SIZE
+        return max(0, min(s_w - n, int(x))), max(0, min(s_h - n, int(y)))
+
+    def _move_ball_to(self, new_x, new_y):
+        new_x, new_y = self._clamp_ball(new_x, new_y)
+        self.root.geometry(f"{self.BALL_SIZE}x{self.BALL_SIZE}+{new_x}+{new_y}")
+        self.ball_x, self.ball_y = new_x, new_y
+
+    def _process_hidden_mode(self, abs_x, abs_y, rel_x, rel_y, left, middle):
+        """隐藏态：按住球拖动 = 移动；短按一下（没拖过、<0.3s）= 展开。
+
+        ★ 这里原来有两套拖动实现同时跑：canvas 上 tag_bind 的 on_ball_down/move/up
+          和本函数，各自记状态，出了三个 bug：
+            ① 拖动完 dragging_ball 从不清零 → 下一次点击被 on_ball_up 判成"拖过"，
+               且心跳 busy 永远为真，一直 8ms 空转；
+            ② 快速拖动（按住到松手 <0.3s）心跳这边只看时间不看位移 → 松手就把球展开；
+            ③ 隐藏后 1s 锁定期内按下并长按拖动：按下边沿发生在锁内被丢掉，锁结束后
+               也不补，整次拖动毫无反应。
+          现在只有本函数一套：按下边沿 → 记起点；位移过阈值才算拖；松手时没拖过且短才展开。
+        """
+        now = time.time()
+        locked = now < self.ball_locked_until
+
+        if left:
+            if not self.ball_pressed:
+                # 按下边沿：只有落点在球上才接管（鼠标在别处按，球不动也不展开）
+                if self._ball_hit(rel_x, rel_y):
+                    self.ball_pressed = True
+                    self.ball_dragging = False
+                    self.ball_drag_start_x = abs_x
+                    self.ball_drag_start_y = abs_y
+                    self.ball_win_start_x = self.root.winfo_x()
+                    self.ball_win_start_y = self.root.winfo_y()
+                    self.ball_click_time = now
+                    # 刚隐藏那 0.15s 内按下的：先记着但不认作点击（可能是隐藏那一下的残影），
+                    # 锁一结束如果还按着，再放行拖动 —— 不能把整次长按吞掉。
+                    self.ball_armed = not locked
+                    self.ball_click_ok = not locked
+                return
+            if not self.ball_armed:
+                if locked:
+                    return                      # 锁内先不动；松手也没它的事
+                # 锁期间按下并一直按到锁结束：以按下时的位置为起点接管，
+                # 球会跟上来贴住光标（不会突然跳），但不认作点击
+                self.ball_armed = True
+                self.ball_dragging = False
+            if not self.ball_dragging:
+                dx0 = abs_x - self.ball_drag_start_x
+                dy0 = abs_y - self.ball_drag_start_y
+                if abs(dx0) > self.BALL_DRAG_THRESHOLD or abs(dy0) > self.BALL_DRAG_THRESHOLD:
+                    self.ball_dragging = True
+            if self.ball_dragging:
                 dx = abs_x - self.ball_drag_start_x
                 dy = abs_y - self.ball_drag_start_y
-                new_x = self.ball_win_start_x + dx
-                new_y = self.ball_win_start_y + dy
-                s_w = self.root.winfo_screenwidth()
-                s_h = self.root.winfo_screenheight()
-                new_x = max(0, min(s_w - 80, new_x))
-                new_y = max(0, min(s_h - 80, new_y))
-                self.root.geometry(f"80x80+{new_x}+{new_y}")
-                self.ball_x, self.ball_y = new_x, new_y
-            else:
-                self.ball_dragging = False
-                if time.time() - self.ball_click_time < 0.3:
-                    self.to_show()
+                self._move_ball_to(self.ball_win_start_x + dx, self.ball_win_start_y + dy)
+            return
+
+        # 松手（只在真的接管过这次按下时才处理）
+        if self.ball_pressed:
+            was_click = (self.ball_click_ok and not self.ball_dragging
+                         and (now - self.ball_click_time < 0.3))
+            self.ball_pressed = False
+            self.ball_armed = False
+            self.ball_dragging = False
+            self.ball_click_ok = True
+            if was_click:
+                self.to_show()
 
     def _reassert_hover(self, idx, btn):
         """整帧被跳过之后：确认这个按钮该按的键还按着。
@@ -4404,40 +4471,6 @@ class FloatingApp:
             self.gamepad.update()
             self._last_js_left = new_left
             self._last_js_right = new_right
-
-    # ---------- 悬浮球事件（锁定保护）----------
-    def on_ball_down(self, event):
-        if time.time() < self.ball_locked_until:
-            return
-        self.ball_drag_start_x = event.x_root
-        self.ball_drag_start_y = event.y_root
-        self.ball_win_start_x = self.root.winfo_x()
-        self.ball_win_start_y = self.root.winfo_y()
-        self.ball_click_time = time.time()
-        self.dragging_ball = False
-
-    def on_ball_move(self, event):
-        if time.time() < self.ball_locked_until:
-            return
-        dx = event.x_root - self.ball_drag_start_x
-        dy = event.y_root - self.ball_drag_start_y
-        if abs(dx) > 3 or abs(dy) > 3:
-            self.dragging_ball = True
-        if self.dragging_ball:
-            new_x = self.ball_win_start_x + dx
-            new_y = self.ball_win_start_y + dy
-            s_w = self.root.winfo_screenwidth()
-            s_h = self.root.winfo_screenheight()
-            new_x = max(0, min(s_w - 80, new_x))
-            new_y = max(0, min(s_h - 80, new_y))
-            self.root.geometry(f"80x80+{new_x}+{new_y}")
-            self.ball_x, self.ball_y = new_x, new_y
-
-    def on_ball_up(self, event):
-        if time.time() < self.ball_locked_until:
-            return
-        if not self.dragging_ball and (time.time() - self.ball_click_time < 0.3):
-            self.to_show()
 
 
 # ================= 硬件输入辅助 =================
