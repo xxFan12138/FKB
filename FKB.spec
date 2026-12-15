@@ -6,7 +6,7 @@
 
 产物：dist/FKB.exe（单文件，双击即用，配置读同目录的 config.json）
 
-注意：入口脚本的文件名带中文和全角括号（FKB1.8（新增运行一键切换配置功能）.py），
+注意：入口脚本的文件名带中文和全角括号（FKB1.8b（修复了悬浮窗长按拖动会导致窗口变形的bug）.py），
 PyInstaller 能处理，但产物名固定用 name='FKB'，不要跟着源码文件名走。
 改源码名后必须同步改下面 Analysis(...) 里的这一行，否则打包直接找不到入口。
 
@@ -52,7 +52,7 @@ if not os.path.exists(icon):
     icon = None
 
 a = Analysis(
-    ['FKB1.8（新增运行一键切换配置功能）.py'],
+    ['FKB1.8b（修复了悬浮窗长按拖动会导致窗口变形的bug）.py'],
     pathex=[],
     binaries=binaries,
     datas=[],

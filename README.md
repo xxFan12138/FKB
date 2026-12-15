@@ -74,7 +74,7 @@ FKB 是一款 Windows 下的屏幕键盘工具。任意键盘按键、任意手�
 
 ```bash
 pip install keyboard vgamepad
-python "FKB1.8（新增运行一键切换配置功能）.py"
+python "FKB1.8b（修复了悬浮窗长按拖动会导致窗口变形的bug）.py"
 ```
 
 > 源码运行时**不会**自动提权，需要手动用管理员身份打开终端。
@@ -123,7 +123,7 @@ bash tests/run_all.sh
 ## 目录结构
 
 ```
-FKB1.8（…）.py       主程序（单文件 Tkinter）
+FKB1.8b（…）.py       主程序（单文件 Tkinter）
 FKB.spec             PyInstaller 打包配置
 resources/icon.ico   图标
 tests/               测试套件（5 组）
@@ -240,7 +240,7 @@ Requires Python 3.13+ with tkinter:
 
 ```bash
 pip install keyboard vgamepad
-python "FKB1.8（新增运行一键切换配置功能）.py"
+python "FKB1.8b（修复了悬浮窗长按拖动会导致窗口变形的bug）.py"
 ```
 
 > Running from source does **not** self-elevate. Open the terminal as administrator yourself.
@@ -291,7 +291,7 @@ The harness (`tests/_harness.py`) does a few necessary things:
 ## Project layout
 
 ```
-FKB1.8（…）.py       Main program (single-file Tkinter)
+FKB1.8b（…）.py       Main program (single-file Tkinter)
 FKB.spec            PyInstaller configuration
 resources/icon.ico  Icon
 tests/              Test suite (5 groups)
