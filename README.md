@@ -42,7 +42,7 @@ FKB 是一款 Windows 下的屏幕键盘工具。任意键盘按键、任意手�
 
 | 文件 | 位置 | 说明 |
 |---|---|---|
-| `FKB1.8.exe` | [docs/dl/FKB1.8.exe](docs/dl/FKB1.8.exe) | 主程序，12.51 MB |
+| `FKB1.8b.exe` | [docs/dl/FKB1.8b.exe](docs/dl/FKB1.8b.exe) | 主程序，12.51 MB |
 | `ViGEmBus_1.22.0_x64_x86_arm64.exe` | [docs/dl/](docs/dl/) | 虚拟手柄驱动，5.99 MB |
 
 也可以直接打开官网下载：<https://xxfan12138.github.io/FKB/>
@@ -209,7 +209,7 @@ click or the scroll wheel, with a different key for each. One mouse, dozens of k
 
 | File | Location | Notes |
 |---|---|---|
-| `FKB1.8.exe` | [`docs/dl/FKB1.8.exe`](docs/dl/FKB1.8.exe) | Main program, 12.51 MB |
+| `FKB1.8b.exe` | [`docs/dl/FKB1.8b.exe`](docs/dl/FKB1.8b.exe) | Main program, 12.51 MB |
 | `ViGEmBus_1.22.0_x64_x86_arm64.exe` | [`docs/dl/`](docs/dl/) | Virtual gamepad driver, 5.99 MB |
 
 The driver is only needed for **gamepad mode**. Keyboard-only usage does not require it.
