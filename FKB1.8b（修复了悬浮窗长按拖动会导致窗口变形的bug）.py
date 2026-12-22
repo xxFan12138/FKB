@@ -2826,13 +2826,14 @@ class FloatingApp:
                    bg=COLOR_PANEL, height=40, min_width=140).pack(side="right", padx=24)
 
     def open_gamepad_selector(self, entry_widget):
-        """手柄按键选择器：Xbox 精英手柄风格的可点击图形界面。
+        """手柄按键选择器：照 Xbox 精英手柄 Series 2 实拍图画的图形界面。
 
         点手柄上的部件 = 往输入框插入 gp:XXX（规则和旧版一致，可连续点组成组合键）。
         除了传统按键，左右摇杆的 上/下/左/右 和 按下 都是独立的：
-          · 摇杆四向是模拟量指令（gp:LSUP / gp:LSDOWN / …），左右两侧互不影响
+          · 摇杆四向是模拟量指令（gp:LSUP / gp:LSDOWN / …），左右两侧互不影响；
+            界面上是摇杆外圈的四段扇形 + 朝外的小三角
           · 摇杆帽中心 = 按下（gp:LS / gp:RS，即 L3 / R3）
-          · 十字键是另一组独立方向键（gp:DUP / gp:DDOWN / gp:DLEFT / gp:DRIGHT）
+          · 十字键是另一组独立方向键（gp:DUP…），界面上是银色圆盘的四个面
         """
         top = tk.Toplevel(self.root)
         top.title("手柄设置 · 选择手柄按键")
@@ -2848,16 +2849,16 @@ class FloatingApp:
         tk.Label(head, text="手柄设置", bg=COLOR_PANEL, fg=COLOR_TEXT,
                  font=(UI_FONT, 18, "bold")).pack(anchor="w")
         tk.Label(head,
-                 text="点击手柄上的按键即可插入 gp: 指令　·　摇杆四向与按下（L3 / R3）各自独立　·　可连续点击组成组合键",
+                 text="点击手柄上的按键即可插入 gp: 指令　·　摇杆外圈四段 = 上下左右，摇杆帽 = 按下（L3 / R3）　·　可连续点击组成组合键",
                  bg=COLOR_PANEL, fg=COLOR_TEXT_FAINT,
                  font=(UI_FONT, 9)).pack(anchor="w", pady=(2, 0))
 
-        cv = tk.Canvas(top, width=890, height=556, bg=COLOR_PANEL,
+        cv = tk.Canvas(top, width=890, height=536, bg=COLOR_PANEL,
                        highlightthickness=0, bd=0)
         cv.pack(padx=10)
 
-        status_var = tk.StringVar(
-            value="点手柄上的部件插入指令；点「关闭」回到按钮设置")
+        HINT = "把鼠标移到部件上会显示名称；点一下插入 gp: 指令"
+        status_var = tk.StringVar(value=HINT)
 
         def on_click(code):
             cur = entry_widget.get().strip()
@@ -2868,7 +2869,7 @@ class FloatingApp:
             status_var.set(f"已插入 gp:{code}　（{GP_LABELS.get(code, code)}）")
 
         def clickable(code, items):
-            """把一组 canvas item 变成可点区域：悬停高亮描边 + 点击插入 gp:code。"""
+            """把一组 canvas item 变成可点区域：悬停高亮描边 + 显示名称 + 点击插入。"""
             tag = f"gpclick_{code}"
             for it in items:
                 cv.addtag_withtag(tag, it)
@@ -2888,167 +2889,244 @@ class FloatingApp:
                     except tk.TclError:
                         pass
 
-            cv.tag_bind(tag, "<Enter>",
-                        lambda _e: (_hi(True), cv.configure(cursor="hand2")))
-            cv.tag_bind(tag, "<Leave>",
-                        lambda _e: (_hi(False), cv.configure(cursor="")))
+            def _enter(_e=None):
+                _hi(True)
+                cv.configure(cursor="hand2")
+                status_var.set(f"{GP_LABELS.get(code, code)}　gp:{code}")
+
+            def _leave(_e=None):
+                _hi(False)
+                cv.configure(cursor="")
+                status_var.set(HINT)
+
+            cv.tag_bind(tag, "<Enter>", _enter)
+            cv.tag_bind(tag, "<Leave>", _leave)
             cv.tag_bind(tag, "<Button-1>", lambda _e: on_click(code))
 
-        # 小工具：圆角矩形 / 方向三角
+        # ---------- 画法小工具 ----------
+        # 整只手柄按实拍图比例摆：先在"照片坐标系"里定位置，再映射到画布
+        SCALE = 0.9
+
+        def mx(x):
+            return 445 + (x - 533) * SCALE
+
+        def my(y):
+            return 84 + (y - 105) * SCALE
+
         def rr(x, y, w, h, r, **kw):
             return cv.create_polygon(rounded_rect_points(x, y, w, h, r),
                                      smooth=False, **kw)
 
-        def tri(cx, cy, direction, size=13, **kw):
+        def tri(cx, cy, direction, size=12, **kw):
             s = size / 2.0
             if direction == 'up':
-                pts = [cx, cy - s, cx + s, cy + s * 0.85, cx - s, cy + s * 0.85]
+                pts = [cx, cy - s, cx + s, cy + s * 0.8, cx - s, cy + s * 0.8]
             elif direction == 'down':
-                pts = [cx, cy + s, cx + s, cy - s * 0.85, cx - s, cy - s * 0.85]
+                pts = [cx, cy + s, cx + s, cy - s * 0.8, cx - s, cy - s * 0.8]
             elif direction == 'left':
-                pts = [cx - s, cy, cx + s * 0.85, cy - s, cx + s * 0.85, cy + s]
+                pts = [cx - s, cy, cx + s * 0.8, cy - s, cx + s * 0.8, cy + s]
             else:
-                pts = [cx + s, cy, cx - s * 0.85, cy - s, cx - s * 0.85, cy + s]
+                pts = [cx + s, cy, cx - s * 0.8, cy - s, cx - s * 0.8, cy + s]
             return cv.create_polygon(pts, smooth=False, **kw)
 
-        # ---------- 扳机 LT / RT（最底层，从肩部后面露出来） ----------
-        for code, x in (('LT', 246), ('RT', 538)):
-            w = 116
-            it = rr(x, 46, w, 86, 28, fill="#20202A", outline="#383846", width=2)
-            txt = cv.create_text(x + w / 2, 68, text=code, fill="#9A9AAC",
-                                 font=(UI_FONT, 11, 'bold'))
-            clickable(code, [it, txt])
+        def sector(cx, cy, r0, r1, a0, a1, steps=14):
+            """环形扇区顶点（角度制，0 = 右，90 = 下）。"""
+            pts = []
+            for i in range(steps + 1):
+                a = math.radians(a0 + (a1 - a0) * i / steps)
+                pts.extend([cx + r1 * math.cos(a), cy + r1 * math.sin(a)])
+            for i in range(steps + 1):
+                a = math.radians(a1 - (a1 - a0) * i / steps)
+                pts.extend([cx + r0 * math.cos(a), cy + r0 * math.sin(a)])
+            return pts
 
-        # ---------- 手柄本体（俯视轮廓，smooth 曲线） ----------
-        outer = [
-            (450, 82), (540, 86), (608, 102), (658, 128), (696, 180), (714, 250),
-            (722, 330), (738, 420), (730, 492), (694, 530), (646, 530), (614, 498),
-            (598, 446), (574, 404), (518, 388), (450, 394),
-            (382, 388), (326, 404), (302, 446), (286, 498), (254, 530),
-            (206, 530), (170, 492), (162, 420), (178, 330), (186, 250),
-            (204, 180), (242, 128), (292, 102), (360, 86),
+        def capsule(x0, y0, x1, y1, thick, **kw):
+            """沿 (x0,y0)-(x1,y1) 的胶囊形斜条（肩键 / 扳机）。"""
+            dx, dy = x1 - x0, y1 - y0
+            n = math.hypot(dx, dy) or 1.0
+            r = thick / 2.0
+            base = math.degrees(math.atan2(dy / n, dx / n))
+            pts = []
+            steps = 10
+            for i in range(steps + 1):
+                a = math.radians(base - 90 + 180.0 * i / steps)
+                pts.extend([x1 + r * math.cos(a), y1 + r * math.sin(a)])
+            for i in range(steps + 1):
+                a = math.radians(base + 90 + 180.0 * i / steps)
+                pts.extend([x0 + r * math.cos(a), y0 + r * math.sin(a)])
+            return cv.create_polygon(pts, smooth=False, **kw)
+
+        def bezier(p0, p1, p2, steps=14):
+            out = []
+            for i in range(steps + 1):
+                t = i / steps
+                out.append((round((1 - t) ** 2 * p0[0] + 2 * (1 - t) * t * p1[0] + t * t * p2[0], 1),
+                            round((1 - t) ** 2 * p0[1] + 2 * (1 - t) * t * p1[1] + t * t * p2[1], 1)))
+            flat = []
+            for x, y in out:
+                flat.extend([x, y])
+            return flat
+
+        def mirror(points, cx=533):
+            return [(2 * cx - x, y) for (x, y) in points]
+
+        # ---------- 扳机 LT / RT（在机身后面，只露出上沿） ----------
+        for code, a, b in (('LT', (292, 122), (420, 96)), ('RT', (774, 122), (646, 96))):
+            x0, y0 = mx(a[0]), my(a[1])
+            x1, y1 = mx(b[0]), my(b[1])
+            it = capsule(x0, y0, x1, y1, 26, fill="#161618", outline="#3C3C44", width=2)
+            tx = cv.create_text((x0 + x1) / 2, (y0 + y1) / 2 - 1, text=code,
+                                fill="#8E8E98", font=(UI_FONT, 9, 'bold'))
+            clickable(code, [it, tx])
+
+        # ---------- 机身（俯视轮廓，smooth 曲线） ----------
+        left = [
+            (533, 104), (470, 106), (400, 112), (340, 122), (290, 138), (252, 162),
+            (226, 196), (206, 240), (190, 300), (176, 360), (168, 420), (168, 480),
+            (184, 535), (214, 580), (250, 596), (288, 590), (318, 560), (340, 514),
+            (366, 470), (404, 446), (470, 438), (533, 436),
         ]
-        cv.create_polygon(outer, smooth=True, splinesteps=24,
-                          fill="#1D1D27", outline="#4A4A5C", width=2)
-        # 上方受光面（哑光塑料的高光）
-        cv.create_polygon([(450, 96), (560, 100), (640, 128), (684, 190), (700, 280),
-                           (700, 330), (664, 260), (620, 190), (540, 148), (450, 140),
-                           (360, 148), (280, 190), (236, 260), (200, 330),
-                           (200, 280), (216, 190), (260, 128), (340, 100)],
-                          smooth=True, splinesteps=20, fill="#282836", outline="")
-        # 握把防滑纹（精英手柄的橡胶握把）
-        for side in (-1, 1):
-            gx = 450 + side * 262
-            for i in range(6):
-                y0 = 355 + i * 22
-                cv.create_polygon([(gx - 34, y0), (gx + 34, y0),
-                                   (gx + 30, y0 + 9), (gx - 30, y0 + 9)],
-                                  smooth=False, fill="#14141C", outline="")
-        # 外壳边缘的深色收边
-        cv.create_polygon(outer, smooth=True, splinesteps=24,
-                          fill="", outline="#111118", width=4)
+        outer = left + list(reversed(mirror(left)))[1:-1]
+        outer_cv = []
+        for x, y in outer:
+            outer_cv.extend([mx(x), my(y)])
+        cv.create_polygon(outer_cv, smooth=True, splinesteps=28,
+                          fill="#222226", outline="#4A4A54", width=2)
+        # 面板受光面
+        hl = [(533, 112), (430, 118), (340, 132), (280, 160), (240, 210), (224, 280),
+              (230, 330), (300, 300), (380, 300), (533, 310),
+              (686, 300), (766, 300), (836, 330), (842, 280), (826, 210),
+              (786, 160), (726, 132), (636, 118)]
+        hl_cv = []
+        for x, y in hl:
+            hl_cv.extend([mx(x), my(y)])
+        cv.create_polygon(hl_cv, smooth=True, splinesteps=24,
+                          fill="#2B2B30", outline="")
 
-        # ---------- 肩键 LB / RB（压在机身肩部上方） ----------
-        for code, x in (('LB', 212), ('RB', 538)):
-            w = 150
-            it = rr(x, 98, w, 44, 20, fill="#353542", outline="#55556A", width=2)
-            txt = cv.create_text(x + w / 2, 120, text=code, fill="#E2E2EC",
-                                 font=(UI_FONT, 11, 'bold'))
-            clickable(code, [it, txt])
+        # 握把橡胶纹（点阵质感）
+        grip_l = [(218, 268), (200, 336), (186, 404), (178, 472), (192, 532),
+                  (222, 574), (256, 590), (288, 582), (312, 554), (330, 514),
+                  (338, 468), (322, 420), (298, 372), (266, 330), (240, 296)]
+        for pts in (grip_l, mirror(grip_l)):
+            g = []
+            for x, y in pts:
+                g.extend([mx(x), my(y)])
+            cv.create_polygon(g, smooth=True, splinesteps=20, fill="#1B1B1E",
+                              outline="#34343A", width=1)
+            cv.create_polygon(g, smooth=True, splinesteps=20, fill="#4A4A52",
+                              outline="", stipple="gray25")
 
-        # ---------- 摇杆模块（摇杆帽 = 按下，四个方向箭头 = 独立方向） ----------
-        def stick(cx, cy, prefix, cap_code, cap_label):
-            cv.create_oval(cx - 48, cy - 48, cx + 48, cy + 48,
-                           fill="#0C0C11", outline="#383844", width=2)
-            cv.create_oval(cx - 41, cy - 41, cx + 41, cy + 41,
-                           fill="#1B1B24", outline="#50505E", width=2)
-            cv.create_oval(cx - 36, cy - 36, cx + 36, cy + 36,
-                           fill="", outline="#7A7A8A", width=2)
+        # ---------- 肩键 LB / RB（压在机身肩部上沿） ----------
+        for code, a, b in (('LB', (252, 158), (398, 114)), ('RB', (814, 158), (668, 114))):
+            x0, y0 = mx(a[0]), my(a[1])
+            x1, y1 = mx(b[0]), my(b[1])
+            it = capsule(x0, y0, x1, y1, 22, fill="#2E2E33", outline="#52525C", width=2)
+            tx = cv.create_text((x0 + x1) / 2, (y0 + y1) / 2, text=code,
+                                fill="#D8D8E0", font=(UI_FONT, 9, 'bold'))
+            clickable(code, [it, tx])
+
+        # ---------- Xbox 键（装饰，不绑定指令） ----------
+        gx, gy = mx(533), my(160)
+        cv.create_oval(gx - 32, gy - 32, gx + 32, gy + 32, fill="#1E2327", outline="")
+        cv.create_oval(gx - 26, gy - 26, gx + 26, gy + 26, fill="#2B3136", outline="")
+        cv.create_oval(gx - 21, gy - 21, gx + 21, gy + 21,
+                       fill="#EEF2F6", outline="#A9B4BE", width=1)
+        for sgn in (-1, 1):
+            cv.create_line(bezier((gx + sgn * 13, gy - 13), (gx + sgn * 4, gy - 1),
+                                  (gx - sgn * 12, gy + 13)),
+                           fill="#2A3038", width=3, capstyle=tk.ROUND, smooth=True)
+
+        # ---------- 视图键 / 分享键 / 菜单键 ----------
+        vx, vy = mx(478), my(232)
+        vbg = cv.create_oval(vx - 15, vy - 15, vx + 15, vy + 15,
+                             fill="#0F0F11", outline="#3A3A42", width=1)
+        s1 = cv.create_rectangle(vx - 7, vy - 6, vx + 2, vy + 3,
+                                 outline="#B8B8C2", width=1)
+        s2 = cv.create_rectangle(vx - 2, vy - 3, vx + 7, vy + 6,
+                                 outline="#B8B8C2", width=1)
+        clickable('SELECT', [vbg, s1, s2])
+        mx_, my_ = mx(590), my(232)
+        mbg = cv.create_oval(mx_ - 15, my_ - 15, mx_ + 15, my_ + 15,
+                             fill="#0F0F11", outline="#3A3A42", width=1)
+        lines = [cv.create_line(mx_ - 7, my_ - 5 + i * 5, mx_ + 7, my_ - 5 + i * 5,
+                                fill="#B8B8C2", width=2) for i in range(3)]
+        clickable('START', [mbg] + lines)
+        rr(mx(533) - 13, my(266) - 5, 26, 10, 5,
+           fill="#0E0E10", outline="#3A3A42", width=1)      # 分享键（装饰）
+
+        # ---------- 配置文件指示灯（三条） ----------
+        lx, ly = mx(533), my(352)
+        for i in range(3):
+            rr(lx - 11, ly - 15 + i * 12, 22, 6, 3, fill="#DCE8FF", outline="")
+
+        # ---------- 摇杆（外圈四段 = 四向，摇杆帽 = 按下） ----------
+        def stick(px, py, prefix, cap_code, cap_label):
+            cx, cy = mx(px), my(py)
+            cv.create_oval(cx - 52, cy - 52, cx + 52, cy + 52,
+                           fill="#070708", outline="#2A2A30", width=2)
+            cv.create_oval(cx - 47, cy - 47, cx + 47, cy + 47,
+                           fill="#101012", outline="#585860", width=2)
+            for d, ang in (('up', -90), ('right', 0), ('down', 90), ('left', 180)):
+                wedge = cv.create_polygon(sector(cx, cy, 30, 45, ang - 31, ang + 31),
+                                          smooth=False, fill="#2A2A30",
+                                          outline="#40404A", width=1)
+                a = math.radians(ang)
+                arr = tri(cx + 37.5 * math.cos(a), cy + 37.5 * math.sin(a), d,
+                          size=10, fill="#C8C8D4", outline="")
+                clickable(prefix + d.upper(), [wedge, arr])
             cap = cv.create_oval(cx - 27, cy - 27, cx + 27, cy + 27,
-                                 fill="#3B3B47", outline="#A0A0B0", width=2)
-            cv.create_oval(cx - 20, cy - 20, cx + 20, cy + 20,
-                           fill="", outline="#2A2A33", width=1)
-            txt = cv.create_text(cx, cy, text=cap_label, fill="#E6E6F0",
+                                 fill="#242428", outline="#8C8C96", width=2)
+            cv.create_oval(cx - 22, cy - 22, cx + 22, cy + 22,
+                           fill="", outline="#3A3A42", width=1)
+            cv.create_oval(cx - 16, cy - 16, cx + 16, cy + 16,
+                           fill="", outline="#303036", width=1)
+            txt = cv.create_text(cx, cy, text=cap_label, fill="#C8C8D2",
                                  font=(UI_FONT, 9, 'bold'))
             clickable(cap_code, [cap, txt])
-            r = 62
-            for d, dx, dy in (('up', 0, -1), ('down', 0, 1),
-                              ('left', -1, 0), ('right', 1, 0)):
-                ax, ay = cx + dx * r, cy + dy * r
-                chip = cv.create_oval(ax - 15, ay - 15, ax + 15, ay + 15,
-                                      fill="#23232E", outline="#3C3C4A", width=1)
-                arr = tri(ax, ay, d, size=13, fill="#B9B9C8", outline="")
-                clickable(prefix + d.upper(), [chip, arr])
 
-        stick(318, 238, 'LS', 'LS', 'L3')
-        stick(582, 388, 'RS', 'RS', 'R3')
+        stick(335, 215, 'LS', 'LS', 'L3')
+        stick(640, 345, 'RS', 'RS', 'R3')
 
-        # ---------- ABXY ----------
-        face = {
-            'Y': (582, 196, "#E8B229", "#1A1A1A"),
-            'X': (550, 228, "#1E6FD9", "#FFFFFF"),
-            'B': (614, 228, "#D0342C", "#FFFFFF"),
-            'A': (582, 260, "#2EA043", "#FFFFFF"),
-        }
-        for code, (fx, fy, fill, fg) in face.items():
-            cv.create_oval(fx - 23, fy - 23, fx + 23, fy + 23,
-                           fill="#0E0E13", outline="#3A3A46", width=2)
-            btn = cv.create_oval(fx - 19, fy - 19, fx + 19, fy + 19,
-                                 fill=fill, outline="#000000", width=1)
-            txt = cv.create_text(fx, fy, text=code, fill=fg,
-                                 font=(UI_FONT, 13, 'bold'))
+        # ---------- ABXY（黑色亮面键 + 白字） ----------
+        for code, (px, py) in {'Y': (722, 193), 'X': (675, 240),
+                               'B': (770, 245), 'A': (725, 290)}.items():
+            fx, fy = mx(px), my(py)
+            cv.create_oval(fx - 25, fy - 25, fx + 25, fy + 25,
+                           fill="#060607", outline="#2A2A30", width=2)
+            btn = cv.create_oval(fx - 21, fy - 21, fx + 21, fy + 21,
+                                 fill="#141416", outline="#3C3C44", width=1)
+            cv.create_arc(fx - 17, fy - 17, fx + 17, fy + 17, start=110, extent=70,
+                          style=tk.ARC, outline="#4A4A54", width=2)
+            txt = cv.create_text(fx, fy, text=code, fill="#EDEDF2",
+                                 font=(UI_FONT, 12, 'bold'))
             clickable(code, [btn, txt])
 
-        # ---------- 十字键 D-pad ----------
-        dcx, dcy = 318, 398
-        cv.create_polygon(rounded_rect_points(dcx - 27, dcy - 62, 54, 124, 12),
-                          fill="#0D0D12", outline="")
-        cv.create_polygon(rounded_rect_points(dcx - 62, dcy - 27, 124, 54, 12),
-                          fill="#0D0D12", outline="")
-        pads = {
-            'UP': (dcx - 21, dcy - 57, 42, 50, 'up'),
-            'DOWN': (dcx - 21, dcy + 7, 42, 50, 'down'),
-            'LEFT': (dcx - 57, dcy - 21, 50, 42, 'left'),
-            'RIGHT': (dcx + 7, dcy - 21, 50, 42, 'right'),
-        }
-        for name, (px, py, pw, ph, d) in pads.items():
-            pad = rr(px, py, pw, ph, 9, fill="#2C2C38",
-                     outline="#4A4A5A", width=2)
-            arr = tri(px + pw / 2, py + ph / 2, d, size=11,
-                      fill="#C4C4D2", outline="")
-            clickable('D' + name, [pad, arr])
-
-        # ---------- 视图键 / 菜单键 ----------
-        vx, vy = 400, 300
-        view_bg = cv.create_oval(vx - 17, vy - 17, vx + 17, vy + 17,
-                                 fill="#23232E", outline="#3E3E4C", width=1)
-        s1 = cv.create_rectangle(vx - 8, vy - 7, vx + 2, vy + 3,
-                                 outline="#B9B9C8", width=1)
-        s2 = cv.create_rectangle(vx - 2, vy - 3, vx + 8, vy + 7,
-                                 outline="#B9B9C8", width=1)
-        clickable('SELECT', [view_bg, s1, s2])
-        mx, my = 500, 300
-        menu_bg = cv.create_oval(mx - 17, my - 17, mx + 17, my + 17,
-                                 fill="#23232E", outline="#3E3E4C", width=1)
-        lines = [cv.create_line(mx - 8, my - 6 + i * 6, mx + 8, my - 6 + i * 6,
-                                fill="#B9B9C8", width=2) for i in range(3)]
-        clickable('START', [menu_bg] + lines)
-
-        # 中央装饰（不绑定指令）
-        cv.create_oval(432, 180, 468, 216, fill="#101017",
-                       outline="#4A4A5A", width=2)
-        cv.create_oval(439, 187, 461, 209, fill="#23232E",
-                       outline="#7A7A8A", width=1)
-
-        # ---------- 标注 ----------
-        cv.create_text(318, 322, text="左摇杆", fill=COLOR_TEXT_FAINT,
-                       font=(UI_FONT, 8))
-        cv.create_text(582, 472, text="右摇杆", fill=COLOR_TEXT_FAINT,
-                       font=(UI_FONT, 8))
-        cv.create_text(318, 480, text="十字键", fill=COLOR_TEXT_FAINT,
-                       font=(UI_FONT, 8))
-        cv.create_text(450, 140, text="XBOX ELITE", fill="#8C8CA0",
-                       font=(UI_FONT, 9, 'bold'))
+        # ---------- 十字键（银色多面圆盘，四个面 = 四个方向） ----------
+        dcx, dcy = mx(432), my(345)
+        R = 53
+        cv.create_oval(dcx - R - 5, dcy - R - 5, dcx + R + 5, dcy + R + 5,
+                       fill="#060607", outline="#2A2A30", width=2)
+        cv.create_oval(dcx - R, dcy - R, dcx + R, dcy + R,
+                       fill="#B6B6C0", outline="#86868E", width=1)
+        facets = (
+            ('UP', -135, -45, "#C6C6D0", 'up'),
+            ('RIGHT', -45, 45, "#A6A6B0", 'right'),
+            ('DOWN', 45, 135, "#C6C6D0", 'down'),
+            ('LEFT', 135, 225, "#A6A6B0", 'left'),
+        )
+        for name, a0, a1, shade, arrow in facets:
+            facet = cv.create_polygon(sector(dcx, dcy, 0, R - 1, a0, a1, steps=16),
+                                      smooth=False, fill=shade, outline="")
+            ang = math.radians((a0 + a1) / 2.0)
+            arr = tri(dcx + 34 * math.cos(ang), dcy + 34 * math.sin(ang), arrow,
+                      size=11, fill="#6A6A76", outline="")
+            clickable('D' + name, [facet, arr])
+        for a in (-45, 45, 135, 225):
+            ar = math.radians(a)
+            cv.create_line(dcx, dcy, dcx + R * math.cos(ar), dcy + R * math.sin(ar),
+                           fill="#8E8E9A", width=1)
+        cv.create_oval(dcx - 8, dcy - 8, dcx + 8, dcy + 8,
+                       fill="#A6A6B0", outline="#8E8E9A")
 
         # ---------- 底部状态 + 关闭 ----------
         bar = tk.Frame(top, bg=COLOR_PANEL)

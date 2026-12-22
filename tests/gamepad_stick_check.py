@@ -364,6 +364,25 @@ def find_big_canvas(w):
     return None
 
 
+def _status_text(w):
+    """找带 textvariable 的 Label（状态栏），返回它当前的文字。"""
+    for c in w.winfo_children():
+        if isinstance(c, tk.Label):
+            try:
+                var = c.cget('textvariable')
+            except tk.TclError:
+                var = ''
+            if var:
+                try:
+                    return str(c.tk.globalgetvar(var))
+                except tk.TclError:
+                    return str(c.cget('text'))
+        r = _status_text(c)
+        if r:
+            return r
+    return ''
+
+
 def t9_gui():
     ck.group("图形界面（Xbox 精英手柄）")
     app = None
@@ -388,36 +407,75 @@ def t9_gui():
             cv.event_generate('<Button-1>', x=x, y=y)
             cv.update()
 
+        def code_center(code):
+            """按 gpclick_XXX 标签取这组部件的包围盒中心，不写死坐标（界面改版不用改测试）。"""
+            xs, ys = [], []
+            for item in cv.find_withtag(f'gpclick_{code}'):
+                x0, y0, x1, y1 = cv.bbox(item)
+                xs += [x0, x1]
+                ys += [y0, y1]
+            if not xs:
+                return None
+            return ((min(xs) + max(xs)) // 2, (min(ys) + max(ys)) // 2)
+
+        def click_code(code):
+            p = code_center(code)
+            if p is None:
+                return False
+            click(*p)
+            return True
+
         def last_code():
             return ent.v.split('+')[-1] if ent.v else ''
 
-        click(582, 260)
+        ck("界面上有 24 个可点部件",
+           len({t[8:] for it in cv.find_all() for t in cv.gettags(it)
+                if t.startswith('gpclick_')}) == 24)
+
+        click_code('A')
         ck("点 A 插入 gp:A", ent.v == 'gp:A', ent.v)
-        click(550, 228)
+        click_code('X')
         ck("再点 X 组成组合键 gp:A+gp:X", ent.v == 'gp:A+gp:X', ent.v)
-        click(318, 176)
+        click_code('LSUP')
         ck("点左摇杆向上箭头插入 gp:LSUP", last_code() == 'gp:LSUP', ent.v)
-        click(318, 238)
+        click_code('LS')
         ck("点左摇杆帽（L3）插入 gp:LS", last_code() == 'gp:LS', ent.v)
-        click(582, 450)
+        click_code('RSDOWN')
         ck("点右摇杆向下箭头插入 gp:RSDOWN", last_code() == 'gp:RSDOWN', ent.v)
-        click(644, 388)
+        click_code('RSRIGHT')
         ck("点右摇杆向右箭头插入 gp:RSRIGHT", last_code() == 'gp:RSRIGHT', ent.v)
-        click(582, 388)
+        click_code('RS')
         ck("点右摇杆帽（R3）插入 gp:RS", last_code() == 'gp:RS', ent.v)
-        click(318, 366)
+        click_code('DUP')
         ck("点十字键上插入 gp:DUP", last_code() == 'gp:DUP', ent.v)
-        click(287, 120)
+        click_code('DLEFT')
+        ck("点十字键左插入 gp:DLEFT", last_code() == 'gp:DLEFT', ent.v)
+        click_code('LB')
         ck("点左肩键插入 gp:LB", last_code() == 'gp:LB', ent.v)
-        click(304, 68)
+        click_code('RB')
+        ck("点右肩键插入 gp:RB", last_code() == 'gp:RB', ent.v)
+        click_code('LT')
         ck("点左扳机插入 gp:LT", last_code() == 'gp:LT', ent.v)
-        click(400, 300)
+        click_code('RT')
+        ck("点右扳机插入 gp:RT", last_code() == 'gp:RT', ent.v)
+        click_code('SELECT')
         ck("点视图键插入 gp:SELECT", last_code() == 'gp:SELECT', ent.v)
-        click(500, 300)
+        click_code('START')
         ck("点菜单键插入 gp:START", last_code() == 'gp:START', ent.v)
+
+        # 装饰区（中央 Xbox 键）不绑定任何指令
         before = ent.v
-        click(430, 200)          # 中央装饰键：不绑定指令
-        ck("点装饰区不插入任何指令", ent.v == before, ent.v)
+        hit = [t for it in cv.find_overlapping(445, 133, 445, 133)
+               for t in cv.gettags(it) if t.startswith('gpclick_')]
+        click(445, 133)
+        ck("中央 Xbox 键是装饰，不绑定指令", not hit and ent.v == before, (hit, ent.v))
+
+        # 悬停显示名称
+        p = code_center('Y')
+        cv.event_generate('<Motion>', x=p[0], y=p[1])
+        cv.update()
+        ck("悬停部件时状态栏显示名称", 'Y' in _status_text(top), _status_text(top))
+
         # 所有指令插入后都能被解析
         codes = [p[3:].upper() for p in ent.v.split('+')]
         ck("界面上点出的指令全部合法",
