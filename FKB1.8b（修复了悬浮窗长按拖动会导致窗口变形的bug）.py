@@ -311,9 +311,47 @@ GP_BUTTONS = {
     'RB': 0x0200, 'LB': 0x0100, 'RT': 0x0400, 'LT': 0x0800,
     'START': 0x0010, 'SELECT': 0x0020,
     'LS': 0x0040, 'RS': 0x0080,
+    'L3': 0x0040, 'R3': 0x0080,      # 摇杆按下：LS/RS 的别名，界面上显示 L3 / R3
+    # 十字键（D-pad）：方向由独立按钮位控制
+    'DUP': 0x0001, 'DDOWN': 0x0002, 'DLEFT': 0x0004, 'DRIGHT': 0x0008,
+    # 旧版配置兼容：LUP..RRIGHT 以前在界面上叫"左右摇杆"，实际按的也是十字键
     'LUP': 0x0001, 'LDOWN': 0x0002, 'LLEFT': 0x0004, 'LRIGHT': 0x0008,
-    'RUP': 0x0001, 'RDOWN': 0x0002, 'RLEFT': 0x0004, 'RRIGHT': 0x0008
+    'RUP': 0x0001, 'RDOWN': 0x0002, 'RLEFT': 0x0004, 'RRIGHT': 0x0008,
 }
+
+# ★ 独立摇杆方向：左右摇杆的上下左右各是一条独立指令，靠模拟量（0/±1）驱动，
+#   不再和十字键共用按键位。值 = (哪一侧, 方向)。
+#   按住多个方向会自动合成（斜向归一到 0.707），松开一个回到剩下的方向。
+GP_STICK_DIRS = {
+    'LSUP': ('left', 'up'), 'LSDOWN': ('left', 'down'),
+    'LSLEFT': ('left', 'left'), 'LSRIGHT': ('left', 'right'),
+    'RSUP': ('right', 'up'), 'RSDOWN': ('right', 'down'),
+    'RSLEFT': ('right', 'left'), 'RSRIGHT': ('right', 'right'),
+}
+
+# 手柄图形界面上显示的中文名（也用于插入后的状态提示）
+GP_LABELS = {
+    'A': 'A 键', 'B': 'B 键', 'X': 'X 键', 'Y': 'Y 键',
+    'LB': '左肩键 LB', 'RB': '右肩键 RB', 'LT': '左扳机 LT', 'RT': '右扳机 RT',
+    'START': '菜单键', 'SELECT': '视图键',
+    'LS': '左摇杆按下（L3）', 'RS': '右摇杆按下（R3）',
+    'L3': '左摇杆按下（L3）', 'R3': '右摇杆按下（R3）',
+    'DUP': '十字键 上', 'DDOWN': '十字键 下',
+    'DLEFT': '十字键 左', 'DRIGHT': '十字键 右',
+    'LSUP': '左摇杆 上', 'LSDOWN': '左摇杆 下',
+    'LSLEFT': '左摇杆 左', 'LSRIGHT': '左摇杆 右',
+    'RSUP': '右摇杆 上', 'RSDOWN': '右摇杆 下',
+    'RSLEFT': '右摇杆 左', 'RSRIGHT': '右摇杆 右',
+    'LUP': '十字键 上（旧）', 'LDOWN': '十字键 下（旧）',
+    'LLEFT': '十字键 左（旧）', 'LRIGHT': '十字键 右（旧）',
+    'RUP': '十字键 上（旧）', 'RDOWN': '十字键 下（旧）',
+    'RLEFT': '十字键 左（旧）', 'RRIGHT': '十字键 右（旧）',
+}
+
+
+def is_gamepad_code(name):
+    """这个名字是不是合法的 gp: 指令（按位按键 或 独立摇杆方向）。"""
+    return name in GP_BUTTONS or name in GP_STICK_DIRS
 
 APP_TITLE = "FKB"
 CONFIG_FILE = "config.json"
@@ -1248,6 +1286,12 @@ class FloatingApp:
 
         self._last_js_left = (0.0, 0.0)
         self._last_js_right = (0.0, 0.0)
+        # ★ 独立摇杆方向键的按住计数：gp:LSUP 这类指令按住时给对应轴 +1，
+        #   松开要等计数归零才回中（两个按钮绑同一方向时不会互相松掉）。
+        self._stick_dir_hold = {
+            'left': {'up': 0, 'down': 0, 'left': 0, 'right': 0},
+            'right': {'up': 0, 'down': 0, 'left': 0, 'right': 0},
+        }
 
         # 连点循环令牌：每个 (按钮, 动作) 只允许存在一个循环，旧循环靠令牌失效自杀
         self._click_tokens = {}
@@ -2229,6 +2273,47 @@ class FloatingApp:
             except:
                 pass
             self.gamepad = None
+        # ★ 手柄对象销毁了，方向键计数和"上次已下发值"必须一起归零，
+        #   否则下次进运行态时新开的手柄还会按旧方向自己走。
+        self._clear_stick_dirs()
+        self._last_js_left = (0.0, 0.0)
+        self._last_js_right = (0.0, 0.0)
+
+    # ---------- 独立摇杆方向（gp:LSUP 等）与模拟摇杆的合并 ----------
+    def _clear_stick_dirs(self):
+        for side in ('left', 'right'):
+            for d in ('up', 'down', 'left', 'right'):
+                self._stick_dir_hold[side][d] = 0
+
+    def _stick_vec(self, side):
+        """这一侧摇杆由方向键产生的目标值（斜向归一到 0.707，避免斜着走快一截）。"""
+        c = self._stick_dir_hold[side]
+        x = (1.0 if c['right'] else 0.0) - (1.0 if c['left'] else 0.0)
+        y = (1.0 if c['up'] else 0.0) - (1.0 if c['down'] else 0.0)
+        if x and y:
+            x *= 0.7071067811865476
+            y *= 0.7071067811865476
+        return (x, y)
+
+    def _apply_sticks(self, left=None, right=None):
+        """把左右摇杆的目标值写进虚拟手柄（只在变化时下发 + update）。
+
+        left / right 传 (x, y) 表示屏幕模拟摇杆（圆形/荣耀摇杆）接管了那一侧；
+        传 None 则用 gp:LSxx / gp:RSxx 方向键的合成值。这样：用方向键按住 + 另一侧
+        用模拟摇杆不会互相清零，两侧完全独立。
+        """
+        if not self.gamepad or not VGAMEPAD_AVAILABLE:
+            return
+        if left is None:
+            left = self._stick_vec('left')
+        if right is None:
+            right = self._stick_vec('right')
+        if left != self._last_js_left or right != self._last_js_right:
+            self.gamepad.left_joystick_float(*left)
+            self.gamepad.right_joystick_float(*right)
+            self.gamepad.update()
+            self._last_js_left = left
+            self._last_js_right = right
 
     def set_alpha(self, v):
         """拖动透明度滑块。
@@ -2741,39 +2826,247 @@ class FloatingApp:
                    bg=COLOR_PANEL, height=40, min_width=140).pack(side="right", padx=24)
 
     def open_gamepad_selector(self, entry_widget):
+        """手柄按键选择器：Xbox 精英手柄风格的可点击图形界面。
+
+        点手柄上的部件 = 往输入框插入 gp:XXX（规则和旧版一致，可连续点组成组合键）。
+        除了传统按键，左右摇杆的 上/下/左/右 和 按下 都是独立的：
+          · 摇杆四向是模拟量指令（gp:LSUP / gp:LSDOWN / …），左右两侧互不影响
+          · 摇杆帽中心 = 按下（gp:LS / gp:RS，即 L3 / R3）
+          · 十字键是另一组独立方向键（gp:DUP / gp:DDOWN / gp:DLEFT / gp:DRIGHT）
+        """
         top = tk.Toplevel(self.root)
-        top.title("选择手柄按键")
-        top.geometry("540x390")
+        top.title("手柄设置 · 选择手柄按键")
         top.configure(bg=COLOR_PANEL)
+        top.resizable(False, False)
         top.attributes("-topmost", True)
         self.set_window_style(top, 'normal')
         self.apply_dark_titlebar(top)
-        gp_layout = [
-            ['A', 'B', 'X', 'Y'],
-            ['LB', 'RB', 'LT', 'RT'],
-            ['START', 'SELECT'],
-            ['LS', 'RS'],
-            ['LUP', 'LDOWN', 'LLEFT', 'LRIGHT'],
-            ['RUP', 'RDOWN', 'RLEFT', 'RRIGHT']
-        ]
-        def on_click(btn):
+
+        # ---------- 头部 ----------
+        head = tk.Frame(top, bg=COLOR_PANEL)
+        head.pack(fill="x", padx=22, pady=(16, 2))
+        tk.Label(head, text="手柄设置", bg=COLOR_PANEL, fg=COLOR_TEXT,
+                 font=(UI_FONT, 18, "bold")).pack(anchor="w")
+        tk.Label(head,
+                 text="点击手柄上的按键即可插入 gp: 指令　·　摇杆四向与按下（L3 / R3）各自独立　·　可连续点击组成组合键",
+                 bg=COLOR_PANEL, fg=COLOR_TEXT_FAINT,
+                 font=(UI_FONT, 9)).pack(anchor="w", pady=(2, 0))
+
+        cv = tk.Canvas(top, width=890, height=556, bg=COLOR_PANEL,
+                       highlightthickness=0, bd=0)
+        cv.pack(padx=10)
+
+        status_var = tk.StringVar(
+            value="点手柄上的部件插入指令；点「关闭」回到按钮设置")
+
+        def on_click(code):
             cur = entry_widget.get().strip()
             if cur and not cur.endswith('+'):
                 cur += '+'
             entry_widget.delete(0, tk.END)
-            entry_widget.insert(0, cur + f'gp:{btn}')
-        main = tk.Frame(top, bg=COLOR_PANEL)
-        main.pack(expand=True, fill='both', padx=10, pady=10)
-        for row in gp_layout:
-            r = tk.Frame(main, bg=COLOR_PANEL)
-            r.pack(fill='x', pady=3)
-            for b in row:
-                tk.Button(r, text=b, width=8, bg=COLOR_BTN_BG, fg=COLOR_TEXT,
-                          relief="flat", bd=0, font=(UI_FONT, 11),
-                          activebackground=COLOR_ACCENT, activeforeground="#FFFFFF",
-                          command=lambda x=b: on_click(x)).pack(side='left', padx=2, ipady=3)
-        PillButton(top, "关闭", top.destroy, kind="danger", bg=COLOR_PANEL,
-                   height=40, min_width=140).pack(pady=12)
+            entry_widget.insert(0, cur + f'gp:{code}')
+            status_var.set(f"已插入 gp:{code}　（{GP_LABELS.get(code, code)}）")
+
+        def clickable(code, items):
+            """把一组 canvas item 变成可点区域：悬停高亮描边 + 点击插入 gp:code。"""
+            tag = f"gpclick_{code}"
+            for it in items:
+                cv.addtag_withtag(tag, it)
+            base = {}
+            for it in items:
+                try:
+                    outline = cv.itemcget(it, 'outline')
+                except tk.TclError:
+                    continue
+                if outline:
+                    base[it] = outline
+
+            def _hi(on):
+                for it, col in base.items():
+                    try:
+                        cv.itemconfigure(it, outline=(COLOR_ACCENT if on else col))
+                    except tk.TclError:
+                        pass
+
+            cv.tag_bind(tag, "<Enter>",
+                        lambda _e: (_hi(True), cv.configure(cursor="hand2")))
+            cv.tag_bind(tag, "<Leave>",
+                        lambda _e: (_hi(False), cv.configure(cursor="")))
+            cv.tag_bind(tag, "<Button-1>", lambda _e: on_click(code))
+
+        # 小工具：圆角矩形 / 方向三角
+        def rr(x, y, w, h, r, **kw):
+            return cv.create_polygon(rounded_rect_points(x, y, w, h, r),
+                                     smooth=False, **kw)
+
+        def tri(cx, cy, direction, size=13, **kw):
+            s = size / 2.0
+            if direction == 'up':
+                pts = [cx, cy - s, cx + s, cy + s * 0.85, cx - s, cy + s * 0.85]
+            elif direction == 'down':
+                pts = [cx, cy + s, cx + s, cy - s * 0.85, cx - s, cy - s * 0.85]
+            elif direction == 'left':
+                pts = [cx - s, cy, cx + s * 0.85, cy - s, cx + s * 0.85, cy + s]
+            else:
+                pts = [cx + s, cy, cx - s * 0.85, cy - s, cx - s * 0.85, cy + s]
+            return cv.create_polygon(pts, smooth=False, **kw)
+
+        # ---------- 扳机 LT / RT（最底层，从肩部后面露出来） ----------
+        for code, x in (('LT', 246), ('RT', 538)):
+            w = 116
+            it = rr(x, 46, w, 86, 28, fill="#20202A", outline="#383846", width=2)
+            txt = cv.create_text(x + w / 2, 68, text=code, fill="#9A9AAC",
+                                 font=(UI_FONT, 11, 'bold'))
+            clickable(code, [it, txt])
+
+        # ---------- 手柄本体（俯视轮廓，smooth 曲线） ----------
+        outer = [
+            (450, 82), (540, 86), (608, 102), (658, 128), (696, 180), (714, 250),
+            (722, 330), (738, 420), (730, 492), (694, 530), (646, 530), (614, 498),
+            (598, 446), (574, 404), (518, 388), (450, 394),
+            (382, 388), (326, 404), (302, 446), (286, 498), (254, 530),
+            (206, 530), (170, 492), (162, 420), (178, 330), (186, 250),
+            (204, 180), (242, 128), (292, 102), (360, 86),
+        ]
+        cv.create_polygon(outer, smooth=True, splinesteps=24,
+                          fill="#1D1D27", outline="#4A4A5C", width=2)
+        # 上方受光面（哑光塑料的高光）
+        cv.create_polygon([(450, 96), (560, 100), (640, 128), (684, 190), (700, 280),
+                           (700, 330), (664, 260), (620, 190), (540, 148), (450, 140),
+                           (360, 148), (280, 190), (236, 260), (200, 330),
+                           (200, 280), (216, 190), (260, 128), (340, 100)],
+                          smooth=True, splinesteps=20, fill="#282836", outline="")
+        # 握把防滑纹（精英手柄的橡胶握把）
+        for side in (-1, 1):
+            gx = 450 + side * 262
+            for i in range(6):
+                y0 = 355 + i * 22
+                cv.create_polygon([(gx - 34, y0), (gx + 34, y0),
+                                   (gx + 30, y0 + 9), (gx - 30, y0 + 9)],
+                                  smooth=False, fill="#14141C", outline="")
+        # 外壳边缘的深色收边
+        cv.create_polygon(outer, smooth=True, splinesteps=24,
+                          fill="", outline="#111118", width=4)
+
+        # ---------- 肩键 LB / RB（压在机身肩部上方） ----------
+        for code, x in (('LB', 212), ('RB', 538)):
+            w = 150
+            it = rr(x, 98, w, 44, 20, fill="#353542", outline="#55556A", width=2)
+            txt = cv.create_text(x + w / 2, 120, text=code, fill="#E2E2EC",
+                                 font=(UI_FONT, 11, 'bold'))
+            clickable(code, [it, txt])
+
+        # ---------- 摇杆模块（摇杆帽 = 按下，四个方向箭头 = 独立方向） ----------
+        def stick(cx, cy, prefix, cap_code, cap_label):
+            cv.create_oval(cx - 48, cy - 48, cx + 48, cy + 48,
+                           fill="#0C0C11", outline="#383844", width=2)
+            cv.create_oval(cx - 41, cy - 41, cx + 41, cy + 41,
+                           fill="#1B1B24", outline="#50505E", width=2)
+            cv.create_oval(cx - 36, cy - 36, cx + 36, cy + 36,
+                           fill="", outline="#7A7A8A", width=2)
+            cap = cv.create_oval(cx - 27, cy - 27, cx + 27, cy + 27,
+                                 fill="#3B3B47", outline="#A0A0B0", width=2)
+            cv.create_oval(cx - 20, cy - 20, cx + 20, cy + 20,
+                           fill="", outline="#2A2A33", width=1)
+            txt = cv.create_text(cx, cy, text=cap_label, fill="#E6E6F0",
+                                 font=(UI_FONT, 9, 'bold'))
+            clickable(cap_code, [cap, txt])
+            r = 62
+            for d, dx, dy in (('up', 0, -1), ('down', 0, 1),
+                              ('left', -1, 0), ('right', 1, 0)):
+                ax, ay = cx + dx * r, cy + dy * r
+                chip = cv.create_oval(ax - 15, ay - 15, ax + 15, ay + 15,
+                                      fill="#23232E", outline="#3C3C4A", width=1)
+                arr = tri(ax, ay, d, size=13, fill="#B9B9C8", outline="")
+                clickable(prefix + d.upper(), [chip, arr])
+
+        stick(318, 238, 'LS', 'LS', 'L3')
+        stick(582, 388, 'RS', 'RS', 'R3')
+
+        # ---------- ABXY ----------
+        face = {
+            'Y': (582, 196, "#E8B229", "#1A1A1A"),
+            'X': (550, 228, "#1E6FD9", "#FFFFFF"),
+            'B': (614, 228, "#D0342C", "#FFFFFF"),
+            'A': (582, 260, "#2EA043", "#FFFFFF"),
+        }
+        for code, (fx, fy, fill, fg) in face.items():
+            cv.create_oval(fx - 23, fy - 23, fx + 23, fy + 23,
+                           fill="#0E0E13", outline="#3A3A46", width=2)
+            btn = cv.create_oval(fx - 19, fy - 19, fx + 19, fy + 19,
+                                 fill=fill, outline="#000000", width=1)
+            txt = cv.create_text(fx, fy, text=code, fill=fg,
+                                 font=(UI_FONT, 13, 'bold'))
+            clickable(code, [btn, txt])
+
+        # ---------- 十字键 D-pad ----------
+        dcx, dcy = 318, 398
+        cv.create_polygon(rounded_rect_points(dcx - 27, dcy - 62, 54, 124, 12),
+                          fill="#0D0D12", outline="")
+        cv.create_polygon(rounded_rect_points(dcx - 62, dcy - 27, 124, 54, 12),
+                          fill="#0D0D12", outline="")
+        pads = {
+            'UP': (dcx - 21, dcy - 57, 42, 50, 'up'),
+            'DOWN': (dcx - 21, dcy + 7, 42, 50, 'down'),
+            'LEFT': (dcx - 57, dcy - 21, 50, 42, 'left'),
+            'RIGHT': (dcx + 7, dcy - 21, 50, 42, 'right'),
+        }
+        for name, (px, py, pw, ph, d) in pads.items():
+            pad = rr(px, py, pw, ph, 9, fill="#2C2C38",
+                     outline="#4A4A5A", width=2)
+            arr = tri(px + pw / 2, py + ph / 2, d, size=11,
+                      fill="#C4C4D2", outline="")
+            clickable('D' + name, [pad, arr])
+
+        # ---------- 视图键 / 菜单键 ----------
+        vx, vy = 400, 300
+        view_bg = cv.create_oval(vx - 17, vy - 17, vx + 17, vy + 17,
+                                 fill="#23232E", outline="#3E3E4C", width=1)
+        s1 = cv.create_rectangle(vx - 8, vy - 7, vx + 2, vy + 3,
+                                 outline="#B9B9C8", width=1)
+        s2 = cv.create_rectangle(vx - 2, vy - 3, vx + 8, vy + 7,
+                                 outline="#B9B9C8", width=1)
+        clickable('SELECT', [view_bg, s1, s2])
+        mx, my = 500, 300
+        menu_bg = cv.create_oval(mx - 17, my - 17, mx + 17, my + 17,
+                                 fill="#23232E", outline="#3E3E4C", width=1)
+        lines = [cv.create_line(mx - 8, my - 6 + i * 6, mx + 8, my - 6 + i * 6,
+                                fill="#B9B9C8", width=2) for i in range(3)]
+        clickable('START', [menu_bg] + lines)
+
+        # 中央装饰（不绑定指令）
+        cv.create_oval(432, 180, 468, 216, fill="#101017",
+                       outline="#4A4A5A", width=2)
+        cv.create_oval(439, 187, 461, 209, fill="#23232E",
+                       outline="#7A7A8A", width=1)
+
+        # ---------- 标注 ----------
+        cv.create_text(318, 322, text="左摇杆", fill=COLOR_TEXT_FAINT,
+                       font=(UI_FONT, 8))
+        cv.create_text(582, 472, text="右摇杆", fill=COLOR_TEXT_FAINT,
+                       font=(UI_FONT, 8))
+        cv.create_text(318, 480, text="十字键", fill=COLOR_TEXT_FAINT,
+                       font=(UI_FONT, 8))
+        cv.create_text(450, 140, text="XBOX ELITE", fill="#8C8CA0",
+                       font=(UI_FONT, 9, 'bold'))
+
+        # ---------- 底部状态 + 关闭 ----------
+        bar = tk.Frame(top, bg=COLOR_PANEL)
+        bar.pack(fill="x", padx=22, pady=(4, 14))
+        tk.Label(bar, textvariable=status_var, bg=COLOR_PANEL, fg=COLOR_TEXT_DIM,
+                 font=(UI_FONT, 10)).pack(side=tk.LEFT)
+        PillButton(bar, "关闭", top.destroy, kind="primary", bg=COLOR_PANEL,
+                   height=36, min_width=110, lock_width=110).pack(side=tk.RIGHT)
+
+        # 窗口居中
+        top.update_idletasks()
+        w = top.winfo_reqwidth()
+        h = top.winfo_reqheight()
+        sw = top.winfo_screenwidth()
+        sh = top.winfo_screenheight()
+        px = max(0, (sw - w) // 2)
+        py = max(0, (sh - h) // 2 - 20)
+        top.geometry(f"{w}x{h}+{px}+{py}")
 
     def insert_delay(self, entry_widget):
         top = tk.Toplevel(self.root)
@@ -3455,11 +3748,8 @@ class FloatingApp:
             self.glory_ring_center = (0, 0)
         if self.gamepad and VGAMEPAD_AVAILABLE:
             with self._gp_lock:          # 连点线程也可能在写手柄
-                self.gamepad.left_joystick_float(0.0, 0.0)
-                self.gamepad.right_joystick_float(0.0, 0.0)
-                self.gamepad.update()
-                self._last_js_left = (0.0, 0.0)
-                self._last_js_right = (0.0, 0.0)
+                # 只把"屏幕模拟摇杆"这一侧收回中位；gp:LSxx 方向键按住的还得保持
+                self._apply_sticks()
 
     def _deactivate_left_glory_only(self):
         if self.glory_active_btn_idx is not None and self.glory_left_active:
@@ -3473,11 +3763,7 @@ class FloatingApp:
             self.glory_left_active = False
             if self.gamepad and VGAMEPAD_AVAILABLE:
                 with self._gp_lock:
-                    self.gamepad.left_joystick_float(0.0, 0.0)
-                    self.gamepad.right_joystick_float(0.0, 0.0)
-                    self.gamepad.update()
-                    self._last_js_left = (0.0, 0.0)
-                    self._last_js_right = (0.0, 0.0)
+                    self._apply_sticks()
             if (not self.glory_right_held and not self.glory_middle_held and
                 self.holding_btn_right != self.glory_active_btn_idx and
                 self.holding_btn_middle != self.glory_active_btn_idx):
@@ -3530,17 +3816,9 @@ class FloatingApp:
         if self.gamepad and VGAMEPAD_AVAILABLE:
             joystick_type = btn.get('joystick', 'left')
             if joystick_type == 'right':
-                new_left = (0.0, 0.0)
-                new_right = (x_val, y_val)
+                self._apply_sticks(right=(x_val, y_val))
             else:
-                new_left = (x_val, y_val)
-                new_right = (0.0, 0.0)
-            if new_left != self._last_js_left or new_right != self._last_js_right:
-                self.gamepad.left_joystick_float(*new_left)
-                self.gamepad.right_joystick_float(*new_right)
-                self.gamepad.update()
-                self._last_js_left = new_left
-                self._last_js_right = new_right
+                self._apply_sticks(left=(x_val, y_val))
 
     # ---------- 序列解析与执行 ----------
     def _parse_sequence(self, keys_str):
@@ -3555,7 +3833,7 @@ class FloatingApp:
                 except: pass
             elif k.startswith('gp:'):
                 btn_name = k[3:].upper()
-                if btn_name in GP_BUTTONS:
+                if is_gamepad_code(btn_name):
                     seq.append(('gamepad', btn_name))
             else:
                 if k: seq.append(('key', k))
@@ -3629,6 +3907,14 @@ class FloatingApp:
     def _release_gamepad(self, btn_name):
         if not self.gamepad or not VGAMEPAD_AVAILABLE: return
         try:
+            if btn_name in GP_STICK_DIRS:
+                # 独立摇杆方向：减计数 → 重算该侧摇杆目标值（另一侧完全不动）
+                side, d = GP_STICK_DIRS[btn_name]
+                with self._gp_lock:
+                    c = self._stick_dir_hold[side][d]
+                    self._stick_dir_hold[side][d] = c - 1 if c > 0 else 0
+                    self._apply_sticks()
+                return
             with self._gp_lock:
                 btn_val = GP_BUTTONS[btn_name]
                 self.gamepad.release_button(button=btn_val)
@@ -3640,6 +3926,12 @@ class FloatingApp:
     def _press_gamepad(self, btn_name):
         if not self.gamepad or not VGAMEPAD_AVAILABLE: return
         try:
+            if btn_name in GP_STICK_DIRS:
+                side, d = GP_STICK_DIRS[btn_name]
+                with self._gp_lock:
+                    self._stick_dir_hold[side][d] += 1
+                    self._apply_sticks()
+                return
             with self._gp_lock:
                 btn_val = GP_BUTTONS[btn_name]
                 self.gamepad.press_button(button=btn_val)
@@ -3899,6 +4191,14 @@ class FloatingApp:
         #   留着旧计数会让之后的按键永远发不出 keyup（或者该松的时候不松）。
         with self._key_lock:
             self._key_hold.clear()
+        # ★ 摇杆方向同理：所有键都松一遍之后，方向计数必须归零并把摇杆收回中位
+        self._clear_stick_dirs()
+        if self.gamepad and VGAMEPAD_AVAILABLE:
+            try:
+                with self._gp_lock:
+                    self._apply_sticks()
+            except Exception:
+                pass
 
     def _stop_click_loop(self, idx, action_key):
         self._click_tokens.pop((idx, action_key), None)
@@ -4441,12 +4741,8 @@ class FloatingApp:
         if not self.gamepad or not VGAMEPAD_AVAILABLE: return
         if self.glory_active_btn_idx is not None: return
         if self.active_joystick_btn is None:
-            if self._last_js_left != (0.0, 0.0) or self._last_js_right != (0.0, 0.0):
-                self.gamepad.left_joystick_float(0.0, 0.0)
-                self.gamepad.right_joystick_float(0.0, 0.0)
-                self.gamepad.update()
-                self._last_js_left = (0.0, 0.0)
-                self._last_js_right = (0.0, 0.0)
+            # 没有在用屏幕模拟摇杆：把方向键按住的摇杆目标值下发（没按就是回中）
+            self._apply_sticks()
             return
         btn = self.buttons_config[self.active_joystick_btn]
         cx, cy, r = btn['x'], btn['y'], btn['r']
@@ -4463,14 +4759,11 @@ class FloatingApp:
         else:
             x_val = 0.0
             y_val = 0.0
-        new_left = (x_val, y_val) if self.active_joystick_type == 'left' else (0.0, 0.0)
-        new_right = (x_val, y_val) if self.active_joystick_type == 'right' else (0.0, 0.0)
-        if new_left != self._last_js_left or new_right != self._last_js_right:
-            self.gamepad.left_joystick_float(*new_left)
-            self.gamepad.right_joystick_float(*new_right)
-            self.gamepad.update()
-            self._last_js_left = new_left
-            self._last_js_right = new_right
+        # 只覆盖这一段模拟摇杆负责的那一侧；另一侧照旧由 gp:RSxx / gp:LSxx 方向键控制
+        if self.active_joystick_type == 'left':
+            self._apply_sticks(left=(x_val, y_val))
+        else:
+            self._apply_sticks(right=(x_val, y_val))
 
 
 # ================= 硬件输入辅助 =================

@@ -27,6 +27,7 @@ FKB 是一款 Windows 下的屏幕键盘工具。任意键盘按键、任意手�
 | 悬浮即触发 | 光标进入方块范围就按住对应的键，移开立刻松开，全程不用点击 |
 | 高度自定义 | 位置、大小、方形或圆形、绑单键还是组合键，全部自己定 |
 | 键盘 + 手柄 | 方块可发键盘按键，也可发虚拟 Xbox 360 手柄按键，同一块屏混着摆 |
+| 手柄图形化设置 | 选择器是 Xbox 精英手柄风格界面；左右摇杆的上/下/左/右与按下（L3 / R3）各自独立绑定 |
 | 四种触发方式 | 悬浮 / 左键 / 右键 / 中键 / 滚轮，可分别绑不同按键，互不干扰 |
 | 真镂空透明 | 运行态中间透明，只留细边框与文字，压在游戏画面上不挡视野 |
 | 自由拖动缩放 | 按钮位置与大小随手拖，支持方形 / 圆形 |
@@ -194,6 +195,7 @@ click or the scroll wheel, with a different key for each. One mouse, dozens of k
 | Hover to trigger | Cursor entering a block holds its key down; leaving releases it. No click involved. |
 | Fully customizable | Position, size, rectangle or circle, single key or key combo — all configurable |
 | Keyboard + gamepad | A block can send keyboard keys or virtual Xbox 360 gamepad buttons; mix both on one screen |
+| Graphical gamepad setup | Xbox Elite-style controller picker; left/right stick up/down/left/right and press (L3 / R3) are independently bindable |
 | Four trigger modes | Hover / left / right / middle click / wheel, each bindable to a different key |
 | True hollow rendering | Transparent interior at runtime, only a thin outline and a label remain |
 | Drag and resize | Move and resize freely; rectangle and circle shapes |
