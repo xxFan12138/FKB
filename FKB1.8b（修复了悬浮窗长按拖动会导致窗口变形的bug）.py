@@ -508,6 +508,64 @@ DEFAULT_BUTTONS = [
      'lclick': 'j', 'rclick': 'k', 'mclick': '', 'wheelup': '', 'wheeldown': ''},
 ]
 
+# ---- 切换配置按钮的「配置内容缓存」----
+# 切换配置按钮以前只记一条外部 json 路径：文件被挪走、被删、或者以后导出/保存
+# 的规则一变，按钮就再也切不过去了。这里把绑定的每份配置**内容**也存一份在
+# 主 config.json 里（btn['cfg_data'][路径] = 那份配置的完整内容），
+# 切换时"磁盘读得到就用磁盘（最新），读不到就用缓存"—— 怎么都不会失效。
+# 缓存里再嵌套的缓存一律剔掉（见 slim_config_for_cache），所以不会无限套娃。
+
+def cfg_path_key(path):
+    """配置路径在 cfg_pos / cfg_data 里的 key（和源码其它地方一致）。"""
+    return os.path.normcase(os.path.normpath(path)) if path else ''
+
+
+def read_config_json(path):
+    """读一份配置 json，返回 dict；文件不在 / 读不了 / 不是对象都返回 None。"""
+    if not path:
+        return None
+    try:
+        with open(path, 'r', encoding='utf-8') as f:
+            data = json.load(f)
+    except Exception:
+        return None
+    return data if isinstance(data, dict) else None
+
+
+# 按钮上的运行时字段：缓存和落盘时都不能带（带了既没用又会把文件撑大）
+_RUNTIME_BTN_KEYS = frozenset((
+    'id_rect', 'id_text', 'id_resize', 'active_hover', 'id_poly',
+    'last_visual_state', 'lclick_after_id', 'mclick_after_id',
+    'rclick_after_id', 'hover_after_id', 'pressed_keys', 'seq_after_ids',
+    'gradient_ids', 'deleted', 'glory_ring_ids', 'glory_dot_id',
+))
+
+
+def slim_config_for_cache(data):
+    """把一份配置洗成可以内嵌进主配置的样子；不是配置对象就返回 None。
+
+    ★ 必须剔掉里面所有切换按钮的 cfg_data：否则 A 缓存 B、B 又缓存 A，
+      每保存一次体积翻一倍，写到磁盘上就是套娃。
+    """
+    if not isinstance(data, dict):
+        return None
+    out = {}
+    for k in ('geometry', 'transparency', 'ball_x', 'ball_y'):
+        if k in data:
+            out[k] = data[k]
+    btns = []
+    raw = data.get('buttons')
+    if isinstance(raw, list):
+        for b in raw:
+            if not isinstance(b, dict):
+                continue
+            item = {k: v for k, v in b.items()
+                    if k not in _RUNTIME_BTN_KEYS and k != 'cfg_data'}
+            btns.append(item)
+    out['buttons'] = btns
+    return out
+
+
 def sanitize_button(btn):
     btn.setdefault('shape', 'rect')
     btn.setdefault('x', 0)
@@ -629,6 +687,22 @@ def sanitize_button(btn):
                 if _item:
                     _clean[os.path.normcase(os.path.normpath(_path))] = _item
         btn['cfg_pos'] = _clean
+        # 配置内容缓存：{归一化路径: 那份配置的内容}。坏值一律丢掉，
+        # 里面的嵌套缓存也要再洗一遍（防的是被手改过的配置文件里带着脏数据）。
+        _raw_cache = btn.get('cfg_data')
+        _cache = {}
+        if isinstance(_raw_cache, dict):
+            for _k, _v in _raw_cache.items():
+                if not isinstance(_k, str) or not _k.strip():
+                    continue
+                _item = slim_config_for_cache(_v)
+                if _item is not None:
+                    _cache[cfg_path_key(_k)] = _item
+        btn['cfg_data'] = _cache
+    else:
+        # 普通按钮不该带切换配置那套字段：手改的配置里塞进来的，一律清掉
+        for _k in ('cfg_data', 'cfg_pos', 'sid'):
+            btn.pop(_k, None)
     return btn
 
 
@@ -1494,18 +1568,64 @@ class FloatingApp:
             messagebox.showerror("错误", f"导入失败:\n{e}")
 
     # ---------- 切换配置按钮 ----------
+    def _cfg_data_of(self, btn, path):
+        """这块按钮为「这份配置」缓存的内容（没有就 None）。"""
+        try:
+            d = btn.get('cfg_data')
+            if not isinstance(d, dict):
+                return None
+            item = d.get(cfg_path_key(path))
+            return item if isinstance(item, dict) else None
+        except Exception:
+            return None
+
+    def _remember_cfg_data(self, btn, path, data):
+        """把刚读到的那份配置存进按钮的缓存（以后文件丢了也切得过去）。"""
+        item = slim_config_for_cache(data)
+        if item is None or not path:
+            return False
+        try:
+            if not isinstance(btn.get('cfg_data'), dict):
+                btn['cfg_data'] = {}
+            btn['cfg_data'][cfg_path_key(path)] = item
+            return True
+        except Exception:
+            return False
+
     def switch_config_via(self, btn, action):
-        """按 btn 上 action 绑定的配置文件，把当前这套按钮换掉。"""
+        """按 btn 上 action 绑定的配置文件，把当前这套按钮换掉。
+
+        读取顺序：**磁盘优先，缓存兜底**。
+        磁盘读得到就用磁盘那份（用户在外部改过文件要立刻生效），并顺手刷新缓存；
+        读不到（文件被挪走 / 被删 / 写坏了）就改用按钮里存的那份内容 ——
+        这样即使以后导出、保存的规则变了，切换也不会失效。
+        """
         path = (btn.get(f'cfg_{action}') or '').strip()
         if not path:
             return False
-        if not os.path.exists(path):
-            logging.error(f"切换配置：文件不存在 {path}")
-            # 运行态不弹窗：全屏游戏里弹个框等于把游戏打断
+        data = read_config_json(path)
+        if data is None:
+            data = self._cfg_data_of(btn, path)
+            if data is None:
+                if os.path.exists(path):
+                    logging.error(f"切换配置：文件读不了也没有缓存 {path}")
+                    msg = f"读不了这份配置：\n{path}"
+                else:
+                    logging.error(f"切换配置：文件不存在也没有缓存 {path}")
+                    msg = f"配置文件不存在：\n{path}"
+                # 运行态不弹窗：全屏游戏里弹个框等于把游戏打断
+                if self.current_mode == 'main':
+                    messagebox.showerror("切换失败", msg)
+                return False
+            logging.warning(f"切换配置：文件读不到，改用内置缓存 {path}")
             if self.current_mode == 'main':
-                messagebox.showerror("切换失败", f"配置文件不存在：\n{path}")
-            return False
-        return self.apply_config_file(path, keep_btn=btn, place_at=self.switch_pos_of(btn, path))
+                messagebox.showinfo(
+                    "用的是内置缓存",
+                    f"这个配置文件读不到了：\n{path}\n\n"
+                    f"已经改用按钮里存的那份内容，切换照常生效。")
+        return self.apply_config_file(path, keep_btn=btn,
+                                      place_at=self.switch_pos_of(btn, path),
+                                      data=data)
 
     def switch_pos_of(self, btn, path):
         """这块按钮为「这份配置」预设的位置（没有就 None）。"""
@@ -1528,7 +1648,7 @@ class FloatingApp:
         except Exception:
             logging.exception("切换配置排队失败")
 
-    def apply_config_file(self, filepath, keep_btn=None, place_at=None):
+    def apply_config_file(self, filepath, keep_btn=None, place_at=None, data=None):
         """载入一份配置，并让 keep_btn（发起切换的那块按钮）留在该在的位置。
 
         为什么不直接复用 import_config：那个函数会把整份按钮列表换掉，
@@ -1539,17 +1659,27 @@ class FloatingApp:
         place_at: 用户在设置页为「这份配置」指定的位置 {'x','y'}。
           - 给了：切过去就把按钮摆到那儿（每份配置各有一个位置）
           - 没给（老配置 / 用户点了"不指定"）：沿用原位，再按需要撑大窗口
+
+        data: 已经读好的配置内容（切换时由 switch_config_via 传进来，
+          可能是磁盘上的，也可能是按钮里的缓存）。不传就自己去读文件。
         """
-        try:
-            with open(filepath, 'r', encoding='utf-8') as f:
-                data = json.load(f)
-            if not isinstance(data, dict):
-                raise ValueError("文件内容不是一个配置对象")
-        except Exception as e:
-            logging.error(f"切换配置失败: {e}")
-            if self.current_mode == 'main':
-                messagebox.showerror("切换失败", f"读不了这份配置：\n{filepath}\n\n{e}")
+        if data is None:
+            try:
+                with open(filepath, 'r', encoding='utf-8') as f:
+                    data = json.load(f)
+                if not isinstance(data, dict):
+                    raise ValueError("文件内容不是一个配置对象")
+            except Exception as e:
+                logging.error(f"切换配置失败: {e}")
+                if self.current_mode == 'main':
+                    messagebox.showerror("切换失败", f"读不了这份配置：\n{filepath}\n\n{e}")
+                return False
+        if not isinstance(data, dict):
+            logging.error(f"切换配置失败: 内容不是配置对象 {filepath}")
             return False
+        # 顺手把这份内容记进按钮的缓存：以后文件不在了也切得过去
+        if keep_btn is not None:
+            self._remember_cfg_data(keep_btn, filepath, data)
 
         # 1) 旧按钮的按住状态全部放掉：下标马上要失效
         self._release_all_holds()
@@ -3175,17 +3305,21 @@ class FloatingApp:
         PillButton(top, "确定", ok, kind="primary", bg=COLOR_PANEL,
                    height=40, min_width=140).pack(pady=14)
 
-    def _read_config_layout(self, filepath, skip_sid=None):
+    def _read_config_layout(self, filepath, skip_sid=None, btn=None):
         """只读目标配置的窗口尺寸和按钮布局，绝不修改那个文件。
 
         返回 (宽, 高, [{'x','y','w','h','shape','r','name'}...])。
         同 sid 的切换按钮副本要剔掉 —— 那是导出时带出去的自己，不是目标配置的布局。
+
+        btn 给了的话，文件读不到时改用按钮里缓存的那份内容（和切换同一套规则），
+        否则文件一丢，连"重新指定位置"都做不了。
         """
         w, h = 640, 640
         layout = []
+        data = read_config_json(filepath)
+        if data is None and btn is not None:
+            data = self._cfg_data_of(btn, filepath)
         try:
-            with open(filepath, 'r', encoding='utf-8') as f:
-                data = json.load(f)
             if not isinstance(data, dict):
                 return w, h, layout
             geo = data.get('geometry')
@@ -3230,7 +3364,8 @@ class FloatingApp:
 
         on_done(pos)：pos = {'x':..,'y':..}，或 None 表示「不指定，沿用旧行为」。
         """
-        tw, th, layout = self._read_config_layout(cfg_path, skip_sid=btn.get('sid'))
+        tw, th, layout = self._read_config_layout(cfg_path, skip_sid=btn.get('sid'),
+                                                   btn=btn)
         MIN_SZ = 20
         _def_w = max(20, int(btn.get('w', 120)))
         _def_h = max(20, int(btn.get('h', 80)))
@@ -3603,7 +3738,9 @@ class FloatingApp:
                                         "先给这个动作选一个配置文件，再来指定位置。",
                                         parent=top)
                     return
-                if not os.path.exists(path):
+                # 文件不在了但按钮里存着缓存：照样能选位置（和切换同一套规则）
+                if read_config_json(path) is None and \
+                        self._cfg_data_of(btn, path) is None:
                     messagebox.showerror("打不开配置",
                                          f"这个文件不在了：\n{path}\n\n请重新选择。",
                                          parent=top)
@@ -3625,6 +3762,11 @@ class FloatingApp:
                     p = os.path.normpath(p)
                     var.set(p)
                     chip.set_text(os.path.basename(p))
+                    # ★ 选中的那一刻就把内容存进按钮：以后这个文件挪走 / 删掉 /
+                    #   导出规则变了，这块按钮照样切得过去
+                    data = read_config_json(p)
+                    if data is not None:
+                        self._remember_cfg_data(btn, p, data)
                     # 选完文件立刻要求定位：这份配置的窗口多大、按钮该放哪，
                     # 只有用户知道；进来一次就把两件事都办了
                     ask_pos(action, p)
@@ -3632,8 +3774,11 @@ class FloatingApp:
             def clear_row(action):
                 v = cfg_vars.get(action)
                 c = cfg_chips.get(action)
-                # 先按旧路径把位置清掉，再清文件；顺序反了就找不到 key 了
+                # 先按旧路径把位置和缓存清掉，再清文件；顺序反了就找不到 key 了
                 set_pos(action, None)
+                old = (v.get() or '').strip() if v is not None else ''
+                if old and isinstance(btn.get('cfg_data'), dict):
+                    btn['cfg_data'].pop(cfg_path_key(old), None)
                 if v is not None:
                     v.set('')
                 if c is not None:
@@ -3736,6 +3881,12 @@ class FloatingApp:
                 # 切换配置按钮只存 5 条"动作 -> 配置文件路径"，键位那套字段一律不碰
                 for action in CFG_SWITCH_ACTIONS:
                     btn[f'cfg_{action}'] = cfg_vars[action].get().strip()
+                # 只留还绑着的路径的缓存：换过几次文件后，主配置里不会堆一堆用不上的内容
+                if isinstance(btn.get('cfg_data'), dict):
+                    _keep = {cfg_path_key(btn[f'cfg_{a}'])
+                             for a in CFG_SWITCH_ACTIONS if btn[f'cfg_{a}']}
+                    btn['cfg_data'] = {k: v for k, v in btn['cfg_data'].items()
+                                       if k in _keep}
                 self.canvas.itemconfigure(btn['id_text'], text=btn['name'])
                 top.destroy()
                 return

@@ -29,13 +29,14 @@ run_one() {
     fi
 }
 
-run_one "1/7 主回归"        $PY $PYVER tests/main_check.py
-run_one "2/7 隐形命中层"    $PY $PYVER tests/hitlayer_check.py
-run_one "3/7 运行态镂空"    $PY $PYVER tests/hollow_check.py
-run_one "4/7 切换配置按钮"  $PY $PYVER tests/switch_cfg_check.py
-run_one "5/7 手柄驱动安装"  $PY $PYVER tests/vigem_check.py
-run_one "6/7 悬浮球拖动"    $PY $PYVER tests/ball_drag_check.py
-run_one "7/7 手柄设置"      $PY $PYVER tests/gamepad_stick_check.py
+run_one "1/8 主回归"        $PY $PYVER tests/main_check.py
+run_one "2/8 隐形命中层"    $PY $PYVER tests/hitlayer_check.py
+run_one "3/8 运行态镂空"    $PY $PYVER tests/hollow_check.py
+run_one "4/8 切换配置按钮"  $PY $PYVER tests/switch_cfg_check.py
+run_one "5/8 手柄驱动安装"  $PY $PYVER tests/vigem_check.py
+run_one "6/8 悬浮球拖动"    $PY $PYVER tests/ball_drag_check.py
+run_one "7/8 手柄设置"      $PY $PYVER tests/gamepad_stick_check.py
+run_one "8/8 配置缓存"      $PY $PYVER tests/cfg_cache_check.py
 
 echo
 echo "=================================================================="
