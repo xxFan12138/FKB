@@ -10,3 +10,6 @@
 
 *.ico  binary
 *.exe  binary
+
+# 官网下载的配置文件：原样保存，不做换行转换（下载者拿到的要和本机一字不差）
+docs/dl/cfg/*.json binary
