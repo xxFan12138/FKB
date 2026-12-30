@@ -434,6 +434,36 @@ GRAD_DARK = (10, 10, 14)
 
 GLORY_RING_RADIUS = 90
 
+# ---------- 方形摇杆（横向只管左右，纵向只管上下，四角可以同时拉满） ----------
+# 圆形摇杆是"归一"：斜着推会把两轴一起压到 0.707 —— 开车时方向盘拉满，纵向就被压没了
+# （表现为"打满方向就没油门，油门拉满就转不了弯"）。方形摇杆不做归一：
+# 横轴、纵轴各自独立夹到 ±1，所以四个角可以同时拉满，两边互不牵制。
+SQUARE_STICK_SHAPE = 'square_joystick'
+STICK_FULL_RATIO = 0.75      # 屏幕模拟摇杆：推到 75% 行程就算拉满（圆形摇杆也是这个值）
+
+
+def square_stick_output(dx, dy, half):
+    """方形摇杆的输出 (x, y)。
+
+    dx / dy = 指针相对摇杆中心的偏移（像素，向右/向下为正）；
+    half    = 摇杆半边长（像素）。返回值 x 向右为正、y 向上为正，各自在 [-1, 1]。
+    """
+    if half <= 0:
+        return (0.0, 0.0)
+    full = half * STICK_FULL_RATIO
+    x = max(-1.0, min(1.0, dx / full))
+    y = max(-1.0, min(1.0, -dy / full))
+    return (x, y)
+
+
+def circle_stick_output(dx, dy, radius):
+    """圆形摇杆的输出 (x, y)：按距离归一，斜向时两轴都会小于 1（保留原行为）。"""
+    dist = math.hypot(dx, dy)
+    if dist <= 0:
+        return (0.0, 0.0)
+    factor = min(1.0, dist / (radius * STICK_FULL_RATIO))
+    return (factor * (dx / dist), -factor * (dy / dist))
+
 # 连点时每次「真正按住」的时长(ms)。0 会导致按下即刻松开，游戏按帧采样时大量漏拍。
 # 可在编辑窗口里对每个动作单独设置（按住(ms)），这里的值只作为默认。
 CLICK_PRESS_MS = 20
@@ -508,6 +538,119 @@ DEFAULT_BUTTONS = [
      'lclick': 'j', 'rclick': 'k', 'mclick': '', 'wheelup': '', 'wheeldown': ''},
 ]
 
+# ================= 默认模式：整只 Windows 键盘 =================
+# 目录里一份配置文件都没有时，程序自动进这套「默认模式」（不是原来那三个示意按钮）：
+# 主键区 + 编辑导航区 + 小键盘，按实体键盘的位置摆好，一个键一块按钮。
+# 键名沿用「选择按键」虚拟键盘那一套（get_key_spec 认得），点一下就发那个键。
+
+KB_UNIT = 40          # 1u（一个标准键位）的像素宽
+KB_GAP = 4            # 键与键之间的缝
+KB_PAD_X = 16         # 键盘左边距
+KB_PAD_Y = 52         # 键盘上边距：让开左上角的「退出 / 隐藏」
+KB_FONT_SIZE = 8      # 键位窄，字号要比普通按钮小一号
+KB_GEO = "960x420+60+60"     # 默认模式配套的窗口尺寸（键盘总宽 22.5u）
+
+# 半个键宽的空隙（只占位，不生成按钮）
+_KB_SPACE = ("", None, 0.5)
+
+
+def _kb_row(specs):
+    """把一行 [(标签, 键名, 宽u) ...] 摊平成 [(标签, 键名, 起始x_u, 宽u) ...]。"""
+    out = []
+    x = 0.0
+    for label, key, wu in specs:
+        out.append((label, key, x, wu))
+        x += wu
+    return out
+
+
+def _kb_chars(chars):
+    """连续的单字符键（字母数字符号），每个 1u。"""
+    return [(c, c, 1) for c in chars]
+
+
+# 主键区：0 ~ 15u
+_KB_MAIN = [
+    (0, 0.0, _kb_row([("Esc", "esc", 1.5), _KB_SPACE,
+                      ("F1", "f1", 1), ("F2", "f2", 1), ("F3", "f3", 1),
+                      ("F4", "f4", 1), _KB_SPACE,
+                      ("F5", "f5", 1), ("F6", "f6", 1), ("F7", "f7", 1),
+                      ("F8", "f8", 1), _KB_SPACE,
+                      ("F9", "f9", 1), ("F10", "f10", 1), ("F11", "f11", 1),
+                      ("F12", "f12", 1)])),
+    (1, 0.0, _kb_row(_kb_chars("`1234567890-=") + [("Backspace", "backspace", 2)])),
+    (2, 0.0, _kb_row([("Tab", "tab", 1.5)] + _kb_chars("qwertyuiop[]")
+                     + [("\\", "\\", 1.5)])),
+    (3, 0.0, _kb_row([("Caps", "caps", 1.75)] + _kb_chars("asdfghjkl;'")
+                     + [("Enter", "enter", 2.25)])),
+    (4, 0.0, _kb_row([("LShift", "lshift", 2.25)] + _kb_chars("zxcvbnm,./")
+                     + [("RShift", "rshift", 2.75)])),
+    (5, 0.0, _kb_row([("LCtrl", "lctrl", 1.25), ("Win", "win", 1.25),
+                      ("LAlt", "lalt", 1.25), ("Space", "space", 7.5),
+                      ("RAlt", "ralt", 1.25), ("Menu", "menu", 1.25),
+                      ("RCtrl", "rctrl", 1.25)])),
+]
+
+# 编辑导航区：15.25 ~ 18.25u
+# PrtSc / Pause 单发扫描码注入不生效（要 E0 2A E0 B7 这种组合序列），
+# 留空不绑按键 —— 宁可这个键点了没反应，也不能在团战里发错键。
+_KB_NAV = [
+    (0, 15.25, _kb_row([("Prt", "", 1), ("Scr", "scroll lock", 1),
+                        ("Pau", "", 1)])),
+    (1, 15.25, _kb_row([("Ins", "insert", 1), ("Home", "home", 1),
+                        ("PgUp", "pgup", 1)])),
+    (2, 15.25, _kb_row([("Del", "delete", 1), ("End", "end", 1),
+                        ("PgDn", "pgdn", 1)])),
+    (4, 16.25, _kb_row([("↑", "up", 1)])),
+    (5, 15.25, _kb_row([("←", "left", 1), ("↓", "down", 1), ("→", "right", 1)])),
+]
+
+# 小键盘：18.5 ~ 22.5u。数字发的是**主键盘**同名数字（NumLock 关掉时小键盘会变成
+# 导航键，团战里等于误触），所以标签统一加 N 前缀，免得和主键区混淆。
+_KB_NUMPAD = [
+    (1, 18.5, _kb_row([("Num", "num lock", 1), ("N/", "/", 1),
+                       ("N*", "*", 1), ("N-", "-", 1)])),
+    (2, 18.5, _kb_row([("N7", "7", 1), ("N8", "8", 1), ("N9", "9", 1)])),
+    (3, 18.5, _kb_row([("N4", "4", 1), ("N5", "5", 1), ("N6", "6", 1)])),
+    (4, 18.5, _kb_row([("N1", "1", 1), ("N2", "2", 1), ("N3", "3", 1)])),
+    (5, 18.5, _kb_row([("N0", "0", 2), ("N.", ".", 1)])),
+]
+
+# 跨两行的大键：(标签, 键名, x_u, y_u, 宽u, 高u)
+# N+ 没有安全的单键映射（'+' 会被解析成主键盘的 '='），留空不绑。
+_KB_TALL = [
+    ("N+", "", 21.5, 2, 1, 2),
+    ("NEnt", "enter", 21.5, 4, 1, 2),
+]
+
+
+def default_keyboard_buttons():
+    """默认模式：整只 Windows 键盘的按钮列表（每块按钮的 lclick = 那个键）。"""
+    btns = []
+
+    def add(label, key, xu, yu, wu, hu=1.0):
+        x = int(round(KB_PAD_X + xu * KB_UNIT))
+        y = int(round(KB_PAD_Y + yu * KB_UNIT))
+        w = max(20, int(round(wu * KB_UNIT - KB_GAP)))
+        h = max(20, int(round(hu * KB_UNIT - KB_GAP)))
+        btns.append({'x': x, 'y': y, 'w': w, 'h': h, 'name': label,
+                     'hover': '', 'lclick': key, 'rclick': '', 'mclick': '',
+                     'wheelup': '', 'wheeldown': '', 'shape': 'rect',
+                     # 键位只有 1u 宽，默认字号放不下 "Backspace" 这类长标签，
+                     # 键盘键统一用小一号，避免文字压到隔壁键上
+                     'font_size': KB_FONT_SIZE})
+
+    for rows in (_KB_MAIN, _KB_NAV, _KB_NUMPAD):
+        for yu, x0, items in rows:
+            for label, key, x, wu in items:
+                if not label:          # 占位空隙，不生成按钮
+                    continue
+                add(label, key, x0 + x, yu, wu)
+    for label, key, xu, yu, wu, hu in _KB_TALL:
+        add(label, key, xu, yu, wu, hu)
+    return btns
+
+
 # ---- 切换配置按钮的「配置内容缓存」----
 # 切换配置按钮以前只记一条外部 json 路径：文件被挪走、被删、或者以后导出/保存
 # 的规则一变，按钮就再也切不过去了。这里把绑定的每份配置**内容**也存一份在
@@ -537,7 +680,7 @@ _RUNTIME_BTN_KEYS = frozenset((
     'id_rect', 'id_text', 'id_resize', 'active_hover', 'id_poly',
     'last_visual_state', 'lclick_after_id', 'mclick_after_id',
     'rclick_after_id', 'hover_after_id', 'pressed_keys', 'seq_after_ids',
-    'gradient_ids', 'deleted', 'glory_ring_ids', 'glory_dot_id',
+    'gradient_ids', 'deleted', 'glory_ring_ids', 'glory_dot_id', 'stick_cap_id',
 ))
 
 
@@ -630,8 +773,13 @@ def sanitize_button(btn):
         if v is not None and not isinstance(v, str):
             btn[_k] = str(v)
     # 枚举值只认已知的几种，别的（含 None）一律回默认，避免下游分支全落空
-    if btn.get('shape') not in ('rect', 'circle', 'glory_joystick'):
+    if btn.get('shape') not in ('rect', 'circle', 'glory_joystick', SQUARE_STICK_SHAPE):
         btn['shape'] = 'rect'
+    if btn.get('shape') == SQUARE_STICK_SHAPE:
+        # 方形摇杆必须正方：缩放/手改配置把高宽改歪了也拉回来（以宽为准）
+        btn['h'] = btn['w']
+        if btn.get('joystick') not in ('left', 'right'):
+            btn['joystick'] = 'left'
     if btn.get('role') not in ('normal', 'config_switch'):
         btn['role'] = 'normal'
     for _a in ('lclick', 'mclick', 'rclick', 'hover'):
@@ -1285,6 +1433,9 @@ class FloatingApp:
         self.buttons_config = []
         self.current_mode = 'main'
         self.transparency = 0.3
+        # 当前这套按钮是从哪个 json 来的（启动时 = 主配置）。
+        # 切换走之前必须把当前内容写回这里，否则在 A 里改的布局一切到 B 就没了。
+        self.current_cfg_path = CONFIG_FILE
 
         self.win_x = 0
         self.win_y = 0
@@ -1338,6 +1489,7 @@ class FloatingApp:
         #   所以任何一次 redraw 都要先 clear_selection()。
         self.selected_btns = set()
         self.marquee_start = None          # 框选起点（画布坐标），None = 没在框选
+        self.resize_group = None           # 整组缩放时记下的原始位置尺寸
         self.marquee_rect = None           # 选框矩形 item id
         self.marquee_base = set()          # Ctrl 加选前的选中集合
 
@@ -1408,6 +1560,10 @@ class FloatingApp:
         self.canvas.bind("<Button-1>", self.on_marquee_press, add="+")
         self.canvas.bind("<B1-Motion>", self.on_marquee_drag, add="+")
         self.canvas.bind("<ButtonRelease-1>", self.on_marquee_release, add="+")
+        # ★ 右键菜单（批量删除）+ Delete / Ctrl+A（只在编辑模式生效，处理函数内部判断）
+        self.canvas.bind("<Button-3>", self.on_context_menu, add="+")
+        self.root.bind_all("<Delete>", self._on_delete_key)
+        self.root.bind_all("<Control-a>", self._on_select_all_key)
 
         self.redraw_all_buttons()
         self.ui_frame = tk.Frame(self.root, bg=COLOR_PANEL, bd=0)
@@ -1454,12 +1610,16 @@ class FloatingApp:
                 logging.error(f"加载配置文件失败: {e}")
                 messagebox.showwarning("配置损坏", f"配置文件读取失败，将使用默认配置。\n错误: {e}")
         if not buttons_loaded:
-            self.buttons_config = [sanitize_button(b.copy()) for b in DEFAULT_BUTTONS]
-            self.root.geometry(default_geo)
-            self.saved_geometry = default_geo
+            # ★ 目录里一份配置文件都没有 → 自动进「默认模式」：整只 Windows 键盘。
+            #   窗口尺寸跟着换成能装下整只键盘的那套（KB_GEO）。
+            self.buttons_config = [sanitize_button(dict(b))
+                                   for b in default_keyboard_buttons()]
+            self.root.geometry(KB_GEO)
+            self.saved_geometry = KB_GEO
             self.transparency = 0.3
             self.ball_x = None
             self.ball_y = None
+            logging.info("目录里没有配置文件：已自动载入默认模式（整只 Windows 键盘）")
         self.root.update()
         self.update_geo_cache()
 
@@ -1476,7 +1636,8 @@ class FloatingApp:
             except:
                 pass
 
-    def _save_to_file(self, filepath):
+    def _config_snapshot(self):
+        """把「当前这套」整理成能写盘的 dict（运行时字段全部剔掉）。"""
         current_geo = self.root.geometry()
         try:
             wh = current_geo.split('+')[0].split('x')
@@ -1501,21 +1662,27 @@ class FloatingApp:
                                       'rclick_after_id', 'hover_after_id',
                                       'pressed_keys', 'seq_after_ids',
                                       'gradient_ids', 'deleted',
-                                      'glory_ring_ids', 'glory_dot_id']}
+                                      'glory_ring_ids', 'glory_dot_id',
+                                      'stick_cap_id']}
             clean_btns.append(clean_btn)
-        data = {
+        return {
             'geometry': geo_to_save,
             'transparency': self.transparency,
             'buttons': clean_btns,
             'ball_x': ball_x_to_save,
             'ball_y': ball_y_to_save
         }
+
+    def _write_config_file(self, filepath, data):
         try:
             with open(filepath, 'w', encoding='utf-8') as f:
                 json.dump(data, f, ensure_ascii=False, indent=2)
             return True
         except:
             return False
+
+    def _save_to_file(self, filepath):
+        return self._write_config_file(filepath, self._config_snapshot())
 
     def save_config(self):
         self._save_to_file(CONFIG_FILE)
@@ -1563,6 +1730,8 @@ class FloatingApp:
             elif self.current_mode == 'run':
                 self.root.attributes("-alpha", self.run_alpha())
             self.save_config()
+            # 导入 = 把外面那份内容装进主配置，之后"当前这套"就属于主配置了
+            self.current_cfg_path = CONFIG_FILE
             messagebox.showinfo("成功", "配置已装载！")
         except Exception as e:
             messagebox.showerror("错误", f"导入失败:\n{e}")
@@ -1592,6 +1761,57 @@ class FloatingApp:
         except Exception:
             return False
 
+    def _cfg_path_bound(self, path):
+        """有没有切换按钮把 path 这份配置绑在某个动作上。"""
+        try:
+            key = cfg_path_key(os.path.abspath(path))
+        except Exception:
+            return False
+        for b in self.buttons_config:
+            if not isinstance(b, dict) or b.get('role') != 'config_switch':
+                continue
+            for a in CFG_SWITCH_ACTIONS:
+                p = (b.get(f'cfg_{a}') or '').strip()
+                if p and cfg_path_key(os.path.abspath(p)) == key:
+                    return True
+        return False
+
+    def _refresh_cfg_cache(self, path, data):
+        """把刚写回磁盘的这份内容，同步进绑了它的那些切换按钮的缓存里。"""
+        key = cfg_path_key(path)
+        for b in self.buttons_config:
+            if not isinstance(b, dict) or b.get('role') != 'config_switch':
+                continue
+            bound = any((b.get(f'cfg_{a}') or '').strip()
+                        and cfg_path_key(b.get(f'cfg_{a}')) == key
+                        for a in CFG_SWITCH_ACTIONS)
+            has = isinstance(b.get('cfg_data'), dict) and key in b['cfg_data']
+            if bound or has:
+                self._remember_cfg_data(b, path, data)
+
+    def _save_current_to_source(self):
+        """切走之前，把「当前这套」写回它自己的那个 json。
+
+        ★ 不写回的话：在配置 A 里挪了按钮 / 改了窗口 / 增删了按键，
+          切到 B 之后再切回 A，读到的还是 A.json 里的旧内容 ——
+          用户看到的就是"改完一切换就重置"。
+        """
+        path = getattr(self, 'current_cfg_path', '') or CONFIG_FILE
+        try:
+            data = self._config_snapshot()
+            ok = self._write_config_file(path, data)
+        except Exception:
+            logging.exception("切换前保存当前配置失败")
+            return False
+        if ok:
+            try:
+                self._refresh_cfg_cache(path, data)
+            except Exception:
+                logging.exception("刷新配置缓存失败")
+        else:
+            logging.warning(f"切换前写回当前配置失败: {path}")
+        return ok
+
     def switch_config_via(self, btn, action):
         """按 btn 上 action 绑定的配置文件，把当前这套按钮换掉。
 
@@ -1603,6 +1823,9 @@ class FloatingApp:
         path = (btn.get(f'cfg_{action}') or '').strip()
         if not path:
             return False
+        # ★ 先把当前这套写回它自己的 json，再去读目标。
+        #   顺序不能反：目标可能就是当前这份（自己切自己），先存后读才拿得到最新的。
+        self._save_current_to_source()
         data = read_config_json(path)
         if data is None:
             data = self._cfg_data_of(btn, path)
@@ -1663,6 +1886,10 @@ class FloatingApp:
         data: 已经读好的配置内容（切换时由 switch_config_via 传进来，
           可能是磁盘上的，也可能是按钮里的缓存）。不传就自己去读文件。
         """
+        # ★ 换掉之前先把「当前这套」写回它自己的 json —— 在 A 里改的布局不能因为切到 B 就丢。
+        #   switch_config_via 已经先存过一次，这里再存一次内容相同，幂等；
+        #   直接调用本函数（不经过 switch_config_via）时也靠这一行兜住。
+        self._save_current_to_source()
         if data is None:
             try:
                 with open(filepath, 'r', encoding='utf-8') as f:
@@ -1767,7 +1994,14 @@ class FloatingApp:
                 self.root.attributes("-alpha", self.run_alpha())
             except Exception:
                 pass
-        self.save_config()
+        # 主 config.json 平时只当"运行态快照"用；但如果用户把它本身绑成了某份配置
+        # （切换按钮的某个动作指向 config.json），那它就是一份正经配置，
+        # 切换后不能拿新内容把它覆盖掉 —— 否则那份配置又被重置了。
+        if self._cfg_path_bound(CONFIG_FILE):
+            logging.info("主配置被切换按钮绑定，切换后不覆盖它")
+        else:
+            self.save_config()
+        self.current_cfg_path = filepath
         return True
 
     def _grow_window_for(self, *btns):
@@ -1951,6 +2185,68 @@ class FloatingApp:
             ovals.append(oval)
         btn_data['gradient_ids'] = ovals
 
+    def square_cap_half(self, btn_data):
+        """方形摇杆帽的半边长（随按钮大小走，夹在 4~28 像素）。"""
+        half = min(btn_data['w'], btn_data['h']) / 2.0
+        return max(4, min(28, int(half * 0.22)))
+
+    def draw_square_stick_gradient(self, btn_data, index):
+        """方形摇杆的底板：同心方形渐变 + 十字刻度线 + 四角标记。
+
+        四角标记是刻意画的：方形摇杆的四个角可以同时拉满（横竖互不牵制），
+        和圆形摇杆"斜着推两轴都只有 0.707"是两种手感，角上的小方块就是在提示这件事。
+        """
+        x, y, w, h = btn_data['x'], btn_data['y'], btn_data['w'], btn_data['h']
+        light_color = GRAD_LIGHT
+        dark_color = GRAD_DARK
+        total = 20
+        tag = f'sqgradient_{index}'
+        ids = []
+        cx, cy = x + w / 2.0, y + h / 2.0
+        for i in range(total - 1, -1, -1):
+            t = i / (total - 1)
+            force = min(1.0, t / 0.75)
+            r_col = int(light_color[0] + (dark_color[0] - light_color[0]) * force)
+            g_col = int(light_color[1] + (dark_color[1] - light_color[1]) * force)
+            b_col = int(light_color[2] + (dark_color[2] - light_color[2]) * force)
+            fill_color = f'#{r_col:02x}{g_col:02x}{b_col:02x}'
+            hw = t * w / 2.0
+            hh = t * h / 2.0
+            ids.append(self.canvas.create_rectangle(cx - hw, cy - hh, cx + hw, cy + hh,
+                                                    fill=fill_color, outline='',
+                                                    tags=(tag,)))
+        # 十字刻度线：把底板分成四个象限，一眼看出横轴管左右、纵轴管上下
+        line_color = '#565C6C'
+        ids.append(self.canvas.create_line(x + 6, cy, x + w - 6, cy,
+                                           fill=line_color, width=1, tags=(tag,)))
+        ids.append(self.canvas.create_line(cx, y + 6, cx, y + h - 6,
+                                           fill=line_color, width=1, tags=(tag,)))
+        # 四角标记
+        m = max(4, int(min(w, h) * 0.07))
+        pad = 5
+        for px, py in ((x + pad, y + pad),
+                       (x + w - pad - m, y + pad),
+                       (x + pad, y + h - pad - m),
+                       (x + w - pad - m, y + h - pad - m)):
+            ids.append(self.canvas.create_rectangle(px, py, px + m, py + m,
+                                                    fill=COLOR_ACCENT, outline='',
+                                                    tags=(tag,)))
+        btn_data['gradient_ids'] = ids
+
+    def _update_square_cap(self, btn, rel_x, rel_y):
+        """运行态：把方形摇杆帽挪到指针位置（夹在底板范围内）。"""
+        cap = btn.get('stick_cap_id')
+        if not cap:
+            return
+        try:
+            x, y, w, h = btn['x'], btn['y'], btn['w'], btn['h']
+            ch = self.square_cap_half(btn)
+            cx = max(x + ch, min(x + w - ch, rel_x))
+            cy = max(y + ch, min(y + h - ch, rel_y))
+            self.canvas.coords(cap, cx - ch, cy - ch, cx + ch, cy + ch)
+        except Exception:
+            logging.exception("方形摇杆帽更新失败")
+
     def redraw_all_buttons(self):
         # 重画会重排 buttons_config 的下标，旧的选中集合可能指到别的按钮上，先清掉
         self.clear_selection()
@@ -2002,8 +2298,8 @@ class FloatingApp:
           视觉上几乎看不出差别，但至少"看得见就点得到"。
         圆形摇杆返回 '' —— 中间那圈渐变色盘是刻度，本来就不透明，不能抠。
         """
-        if btn.get('shape') == 'circle':
-            return ''                       # 圆形摇杆：中间是渐变色盘（刻度），不填底色
+        if btn.get('shape') in ('circle', SQUARE_STICK_SHAPE):
+            return ''                       # 摇杆：中间是渐变刻度盘，不填底色
         if self.current_mode == 'run':
             if self.hit_layer_failed:
                 return COLOR_RUN_FILL       # 兜底：命中层没建成，只好用"看不见的实底"
@@ -2230,7 +2526,7 @@ class FloatingApp:
         # 运行态压在游戏画面上，2px 且用红色（触发时会被状态机改成蓝色）。
         ow = 2 if self.current_mode == 'run' else 1
         base_stroke = COLOR_RUN_STROKE if self.current_mode == 'run' else COLOR_BTN_BORDER
-        font = (UI_FONT, UI_FONT_LG)
+        font = (UI_FONT, btn_data.get('font_size') or UI_FONT_LG)
 
         if btn_data.get('shape') == 'glory_joystick':
             x, y, w, h = btn_data['x'], btn_data['y'], btn_data['w'], btn_data['h']
@@ -2272,6 +2568,32 @@ class FloatingApp:
             btn_data['id_poly'] = poly
             btn_data['id_text'] = text
             btn_data['id_resize'] = resize_tri
+        elif btn_data.get('shape') == SQUARE_STICK_SHAPE:
+            x, y, w, h = btn_data['x'], btn_data['y'], btn_data['w'], btn_data['h']
+            self.draw_square_stick_gradient(btn_data, index)
+            points = self.get_rounded_points(x, y, w, h)
+            poly = self.canvas.create_polygon(points, fill='', outline=base_stroke,
+                                              width=ow, tags=tags_poly)
+            # 文字压在底板下沿（那一圈是渐变的暗部），所以用浅色字
+            text = self.canvas.create_text(x + w / 2, y + h - 14,
+                                           text=btn_data['name'], font=font,
+                                           fill=COLOR_TEXT, tags=tags_text)
+            ch = self.square_cap_half(btn_data)
+            cap = self.canvas.create_rectangle(x + w / 2 - ch, y + h / 2 - ch,
+                                               x + w / 2 + ch, y + h / 2 + ch,
+                                               fill=COLOR_ACCENT, outline='white',
+                                               width=1, tags=f'btn_cap_{index}')
+            resize_size = 12
+            rx, ry = x + w, y + h
+            resize_tri = self.canvas.create_rectangle(rx - resize_size, ry - resize_size,
+                                                      rx, ry, fill=COLOR_ACCENT,
+                                                      outline='', tags=tags_resize)
+            self.canvas.tag_lower(f'sqgradient_{index}')
+            self.canvas.tag_raise(cap)
+            btn_data['id_poly'] = poly
+            btn_data['id_text'] = text
+            btn_data['id_resize'] = resize_tri
+            btn_data['stick_cap_id'] = cap
         else:
             points = self.get_rounded_points(btn_data['x'], btn_data['y'],
                                              btn_data['w'], btn_data['h'])
@@ -2312,7 +2634,17 @@ class FloatingApp:
                 self.canvas.tag_bind(tag, "<B1-Motion>", lambda e, idx=index: self.on_drag(e, idx))
                 self.canvas.tag_bind(tag, "<Double-Button-1>", lambda e, idx=index: self.edit_btn(idx))
             self.canvas.tag_bind(tags_resize, "<B1-Motion>", lambda e, idx=index: self.on_resize(e, idx))
-            self.canvas.tag_bind(tags_resize, "<Button-1>", lambda e: "break")
+            self.canvas.tag_bind(tags_resize, "<Button-1>",
+                                 lambda e, idx=index: self.on_resize_press(e, idx))
+            # 方形摇杆帽压在底板正中：不给它绑事件的话，点在帽上就既拖不动也框选不了
+            if btn_data.get('stick_cap_id'):
+                cap_tag = f"btn_cap_{index}"
+                self.canvas.tag_bind(cap_tag, "<Button-1>",
+                                     lambda e, idx=index: self.on_drag_press(e, idx))
+                self.canvas.tag_bind(cap_tag, "<B1-Motion>",
+                                     lambda e, idx=index: self.on_drag(e, idx))
+                self.canvas.tag_bind(cap_tag, "<Double-Button-1>",
+                                     lambda e, idx=index: self.edit_btn(idx))
 
     def update_cursor_visuals(self, x, y):
         # 用系统指针时不画自制光标，避免出现两个指针
@@ -2371,6 +2703,12 @@ class FloatingApp:
             # 导出/导入挪到第二行：第一行加上「切换配置」之后 640 宽已经排不下
             PillButton(row2, "⬆ 导出", self.export_config).pack(side=tk.LEFT, padx=(14, 5))
             PillButton(row2, "⬇ 导入", self.import_config).pack(side=tk.LEFT, padx=5)
+            # 方形摇杆：第一行已经排满，放第二行。开车时方向盘拉满不会把油门压没
+            # （不用 ▢ 这类符号：微软雅黑 UI 里没有字形，会显示成空豆腐块）
+            PillButton(row2, "方形左", lambda: self.add_square_joystick_btn('left')).pack(
+                side=tk.LEFT, padx=(14, 5))
+            PillButton(row2, "方形右", lambda: self.add_square_joystick_btn('right')).pack(
+                side=tk.LEFT, padx=5)
         elif self.current_mode == 'run':
             self.ui_frame.place_forget()
             self.save_config()
@@ -2634,6 +2972,25 @@ class FloatingApp:
         self.buttons_config.append(new_btn)
         self.redraw_all_buttons()
 
+    def add_square_joystick_btn(self, side='left'):
+        """方形摇杆：横向只管左右、纵向只管上下，四个角可以同时拉满。
+
+        和圆形摇杆的区别只在输出算法：圆形按距离归一（斜向两轴都只有 0.707，
+        开车时"方向盘拉满就没油门"），方形两轴各自独立夹到 ±1，互不牵制。
+        """
+        cw = self.root.winfo_width()
+        ch = self.root.winfo_height()
+        size = 120
+        new_btn = {'x': max(0, cw // 2 - size // 2), 'y': max(0, ch // 2 - size // 2),
+                   'w': size, 'h': size,
+                   'name': '方形左摇杆' if side == 'left' else '方形右摇杆',
+                   'hover': '', 'lclick': '', 'rclick': '',
+                   'mclick': '', 'wheelup': '', 'wheeldown': '',
+                   'shape': SQUARE_STICK_SHAPE, 'joystick': side}
+        sanitize_button(new_btn)
+        self.buttons_config.append(new_btn)
+        self.redraw_all_buttons()
+
     def on_drag_press(self, e, idx):
         """按下只做记录，不移动。必须按住 DRAG_HOLD_SECONDS 才允许拖动"""
         if self.current_mode != 'main': return
@@ -2667,6 +3024,7 @@ class FloatingApp:
     def on_drag_release(self, e=None):
         self.drag_btn_idx = None
         self.drag_ready = False
+        self.resize_group = None
 
     # ---------- 框选 + 批量移动 ----------
     # 逻辑照搬 Windows 桌面框选文件：
@@ -2763,6 +3121,86 @@ class FloatingApp:
             self.canvas.delete("marquee", "sel_ring", "sel_hint")
         self.selected_btns = set()
 
+    # ---------- 批量删除（Windows 资源管理器那一套） ----------
+    def delete_selected(self):
+        """把选中的按钮全部删掉。返回删掉了几块。"""
+        if self.current_mode != 'main' or self.is_hidden or not self.selected_btns:
+            return 0
+        idxs = [i for i in self.selected_btns
+                if 0 <= i < len(self.buttons_config)
+                and not self.buttons_config[i].get('deleted')]
+        if not idxs:
+            return 0
+        for i in idxs:
+            self.buttons_config[i]['deleted'] = True
+        self.clear_selection()
+        self.redraw_all_buttons()      # 重画时会把 deleted 的从列表里剔掉
+        logging.info(f"批量删除：删掉 {len(idxs)} 块按钮")
+        return len(idxs)
+
+    def select_all(self):
+        if self.current_mode != 'main' or self.is_hidden:
+            return
+        self.set_selection(range(len(self.buttons_config)))
+
+    def on_context_menu(self, e):
+        """右键菜单：选中 → 右键 → 删除，和 Windows 资源管理器一样。
+
+        Windows 的规矩照搬：右键点在**没选中**的项上 = 只选它一个；
+        右键点在**已选中**的项上 = 保持整组选中（这样才能"框选一堆再右键删除"）。
+        """
+        if self.current_mode != 'main' or self.is_hidden:
+            return
+        hit = None
+        for i, b in enumerate(self.buttons_config):
+            if b.get('deleted'):
+                continue
+            if self.point_on_btn(b, e.x, e.y, margin=6):
+                hit = i
+                break
+        if hit is not None and hit not in self.selected_btns:
+            self.set_selection({hit})
+        n = len(self.selected_btns)
+        menu = tk.Menu(self.root, tearoff=0, bg=COLOR_CARD, fg=COLOR_TEXT,
+                       activebackground=COLOR_ACCENT, activeforeground="#FFFFFF",
+                       bd=0, font=(UI_FONT, UI_FONT_BASE))
+        if n:
+            menu.add_command(label=f"删除选中的 {n} 个按钮",
+                             command=self.delete_selected)
+            menu.add_separator()
+        menu.add_command(label="全选", command=self.select_all)
+        if n:
+            menu.add_command(label="取消选中", command=self.clear_selection)
+        try:
+            menu.tk_popup(e.x_root, e.y_root)
+        finally:
+            menu.grab_release()
+
+    def _on_delete_key(self, _e=None):
+        """Delete 键删掉选中的按钮（输入框里按 Delete 仍然是删字）。"""
+        try:
+            w = self.root.focus_get()
+            if w is not None and w.winfo_class() in ('Entry', 'Text', 'TEntry'):
+                return
+        except Exception:
+            pass
+        if self.current_mode != 'main' or self.is_hidden or not self.selected_btns:
+            return
+        self.delete_selected()
+        return "break"
+
+    def _on_select_all_key(self, _e=None):
+        try:
+            w = self.root.focus_get()
+            if w is not None and w.winfo_class() in ('Entry', 'Text', 'TEntry'):
+                return
+        except Exception:
+            pass
+        if self.current_mode != 'main' or self.is_hidden:
+            return
+        self.select_all()
+        return "break"
+
     def _draw_selection(self):
         """选中标记：每个选中按钮外面套一圈蓝色虚线（圆形按钮用椭圆）。
 
@@ -2791,7 +3229,8 @@ class FloatingApp:
         n = len(self.selected_btns)
         tip = self.canvas.create_text(
             24, 26, anchor="w",
-            text=f"已选中 {n} 个按钮　·　拖动任一选中的按钮可整体移动　·　点空白处取消",
+            text=(f"已选中 {n} 个按钮　·　拖动任一选中的按钮整体移动　·　"
+                  f"拖右下角小三角整体缩放　·　右键或 Delete 删除　·　点空白处取消"),
             fill=COLOR_TEXT, font=(UI_FONT, UI_FONT_BASE), tags="sel_hint")
         bx0, by0, bx1, by1 = self.canvas.bbox(tip)
         plate = self.canvas.create_polygon(
@@ -2856,9 +3295,76 @@ class FloatingApp:
         if idx in self.selected_btns:
             self.canvas.move("sel_ring", btn['x'] - old_x, btn['y'] - old_y)
 
+    def on_resize_press(self, e, idx):
+        """按下缩放手柄：记下整组的原始位置尺寸，之后按比例整体缩放。
+
+        只拖一个按钮时不做记录（走原来的单按钮缩放）。
+        """
+        if self.current_mode != 'main':
+            return "break"
+        if idx >= len(self.buttons_config):
+            return "break"
+        btn = self.buttons_config[idx]
+        if btn.get('deleted'):
+            return "break"
+        group = [i for i in sorted(self.selected_btns)
+                 if i < len(self.buttons_config)
+                 and not self.buttons_config[i].get('deleted')]
+        if idx in self.selected_btns and len(group) > 1:
+            boxes = {i: self.btn_bbox(self.buttons_config[i]) for i in group}
+            self.resize_group = {
+                'idx': idx,
+                'gx0': min(b[0] for b in boxes.values()),
+                'gy0': min(b[1] for b in boxes.values()),
+                'boxes': boxes,
+                'bx': btn['x'], 'by': btn['y'],
+                'bw': max(1, int(btn['w'])), 'bh': max(1, int(btn['h'])),
+            }
+        else:
+            self.resize_group = None
+        return "break"
+
     def on_resize(self, e, idx):
         if self.current_mode != 'main': return
+        if idx >= len(self.buttons_config): return
         btn = self.buttons_config[idx]
+        g = getattr(self, 'resize_group', None)
+        if g is not None and g.get('idx') == idx:
+            # ★ 整组等比缩放：按被拖的这块按钮算横竖比例，
+            #   整组以并集包围盒的左上角为锚点一起放大/缩小，相对位置不变。
+            if btn.get('shape') == 'circle':
+                new_w = max(40, (e.x - g['bx']) * 2)
+                new_h = max(40, (e.y - g['by']) * 2)
+            else:
+                new_w = max(40, e.x - g['bx'])
+                new_h = max(40, e.y - g['by'])
+            sx = max(0.2, min(20.0, new_w / float(g['bw'])))
+            sy = max(0.2, min(20.0, new_h / float(g['bh'])))
+            gx0, gy0 = g['gx0'], g['gy0']
+            for i, (bx0, by0, bx1, by1) in g['boxes'].items():
+                if i >= len(self.buttons_config):
+                    continue
+                b = self.buttons_config[i]
+                nx0 = gx0 + (bx0 - gx0) * sx
+                ny0 = gy0 + (by0 - gy0) * sy
+                nx1 = gx0 + (bx1 - gx0) * sx
+                ny1 = gy0 + (by1 - gy0) * sy
+                if b.get('shape') == 'circle':
+                    r = max(20, int(round((nx1 - nx0) / 2.0)))
+                    b['r'] = r
+                    b['w'] = b['h'] = r * 2
+                    b['x'] = int(round((nx0 + nx1) / 2.0))
+                    b['y'] = int(round((ny0 + ny1) / 2.0))
+                else:
+                    b['x'] = int(round(nx0))
+                    b['y'] = int(round(ny0))
+                    b['w'] = max(20, int(round(nx1 - nx0)))
+                    b['h'] = max(20, int(round(ny1 - ny0)))
+                    if b.get('shape') == SQUARE_STICK_SHAPE:
+                        b['h'] = b['w']          # 方形摇杆保持正方
+                self.update_btn_coords(i)
+            self._draw_selection()
+            return
         if btn.get('shape') == 'circle':
             dx = e.x - btn['x']
             dy = e.y - btn['y']
@@ -2870,6 +3376,8 @@ class FloatingApp:
         else:
             new_w = max(40, e.x - btn['x'])
             new_h = max(40, e.y - btn['y'])
+            if btn.get('shape') == SQUARE_STICK_SHAPE:
+                new_h = new_w               # 方形摇杆保持正方
             btn['w'] = new_w
             btn['h'] = new_h
         self.update_btn_coords(idx)
@@ -2894,6 +3402,24 @@ class FloatingApp:
             self.canvas.coords(btn['id_resize'],
                                cx + r - resize_size, cy + r - resize_size, cx + r, cy + r)
             self.canvas.tag_lower(f'gradient_{idx}')
+        elif btn.get('shape') == SQUARE_STICK_SHAPE:
+            for gid in btn.get('gradient_ids', []):
+                self.canvas.delete(gid)
+            self.draw_square_stick_gradient(btn, idx)
+            x, y, w, h = btn['x'], btn['y'], btn['w'], btn['h']
+            points = self.get_rounded_points(x, y, w, h)
+            self.canvas.coords(btn['id_poly'], *points)
+            self.canvas.coords(btn['id_text'], x + w / 2, y + h - 14)
+            resize_size = 12
+            self.canvas.coords(btn['id_resize'],
+                               x + w - resize_size, y + h - resize_size, x + w, y + h)
+            self.canvas.tag_lower(f'sqgradient_{idx}')
+            if btn.get('stick_cap_id'):
+                ch = self.square_cap_half(btn)
+                self.canvas.coords(btn['stick_cap_id'],
+                                   x + w / 2 - ch, y + h / 2 - ch,
+                                   x + w / 2 + ch, y + h / 2 + ch)
+                self.canvas.tag_raise(btn['stick_cap_id'])
         else:
             points = self.get_rounded_points(btn['x'], btn['y'], btn['w'], btn['h'])
             self.canvas.coords(btn['id_poly'], *points)
@@ -4840,8 +5366,23 @@ class FloatingApp:
                     active_joy = idx
                     active_joy_type = btn.get('joystick', 'left')
                     break
+            elif btn.get('shape') == SQUARE_STICK_SHAPE:
+                if (btn['x'] <= rel_x < btn['x'] + btn['w']
+                        and btn['y'] <= rel_y < btn['y'] + btn['h']):
+                    active_joy = idx
+                    active_joy_type = btn.get('joystick', 'left')
+                    break
+        prev_joy = self.active_joystick_btn
         self.active_joystick_btn = active_joy
         self.active_joystick_type = active_joy_type
+        # 指针离开方形摇杆：帽回中位（不然会停在最后推到的位置，看着像还按着）
+        if (prev_joy is not None and prev_joy != active_joy
+                and prev_joy < len(self.buttons_config)):
+            pbtn = self.buttons_config[prev_joy]
+            if pbtn.get('shape') == SQUARE_STICK_SHAPE:
+                self._update_square_cap(pbtn,
+                                        pbtn['x'] + pbtn['w'] / 2.0,
+                                        pbtn['y'] + pbtn['h'] / 2.0)
         # ★ 本帧真正要松开的按钮先记下来，等所有「新按下的」都按完之后再统一松。
         #   同一帧里从「w+h」滑到「w+a+h」时，w 的持有计数不会掉到 0，
         #   也就不会在游戏里出现一帧的闪断（原来按索引顺序可能先松后按）。
@@ -4974,20 +5515,18 @@ class FloatingApp:
             self._apply_sticks()
             return
         btn = self.buttons_config[self.active_joystick_btn]
-        cx, cy, r = btn['x'], btn['y'], btn['r']
         rel_x = self.root.winfo_pointerx() - self.root.winfo_rootx()
         rel_y = self.root.winfo_pointery() - self.root.winfo_rooty()
-        dx = rel_x - cx
-        dy = rel_y - cy
-        dist = math.hypot(dx, dy)
-        max_input_r = r * 0.75
-        if dist > 0:
-            factor = min(1.0, dist / max_input_r)
-            x_val = factor * (dx / dist)
-            y_val = -factor * (dy / dist)
+        if btn.get('shape') == SQUARE_STICK_SHAPE:
+            # 方形摇杆：横轴、纵轴各自独立夹到 ±1 —— 四角可以同时拉满
+            x, y, w, h = btn['x'], btn['y'], btn['w'], btn['h']
+            x_val, y_val = square_stick_output(rel_x - (x + w / 2.0),
+                                               rel_y - (y + h / 2.0),
+                                               min(w, h) / 2.0)
+            self._update_square_cap(btn, rel_x, rel_y)
         else:
-            x_val = 0.0
-            y_val = 0.0
+            cx, cy, r = btn['x'], btn['y'], btn['r']
+            x_val, y_val = circle_stick_output(rel_x - cx, rel_y - cy, r)
         # 只覆盖这一段模拟摇杆负责的那一侧；另一侧照旧由 gp:RSxx / gp:LSxx 方向键控制
         if self.active_joystick_type == 'left':
             self._apply_sticks(left=(x_val, y_val))

@@ -291,19 +291,77 @@ def c7_disk_first():
     try:
         cfg_b = write_cfg(sb.path('B.json'), '640x480+100+100',
                           [H.norm_btn(name='旧内容')])
-        sw = mk_switch(cfg_lclick=cfg_b)
+        cfg_c = write_cfg(sb.path('C.json'), '640x480+100+100',
+                          [H.norm_btn(name='C1')])
+        sw = mk_switch(cfg_lclick=cfg_b, cfg_rclick=cfg_c)
         app = H.make_app(mod, H.base_config(buttons=[sw]))
         app.root.update_idletasks()
         b = app.buttons_config[0]
-        app.switch_config_via(b, 'lclick')
-        ck("第一次用的是磁盘那份", by_name(app, '旧内容') is not None, names(app))
 
+        # 当前跑的是主配置，B.json 不是当前来源：外部改它，切换时要读到新的
         write_cfg(cfg_b, '640x480+100+100', [H.norm_btn(name='新内容')])
         app.switch_config_via(b, 'lclick')
-        ck("外部改过文件后用的是新内容", by_name(app, '新内容') is not None, names(app))
+        ck("目标不是当前来源时，外部改过立刻生效",
+           by_name(app, '新内容') is not None, names(app))
         ck("缓存也跟着刷新成新的",
            [x.get('name') for x in b['cfg_data'][cfgkey(cfg_b)]['buttons']] == ['新内容'],
            b['cfg_data'][cfgkey(cfg_b)]['buttons'])
+
+        # 现在 B 就是当前来源：外部再改 B，切走时会被"运行中的版本"写回覆盖
+        write_cfg(cfg_b, '640x480+100+100', [H.norm_btn(name='外部改动')])
+        app.switch_config_via(b, 'rclick')          # 切到 C（顺带把 B 写回）
+        ck("切到 C 成功", by_name(app, 'C1') is not None, names(app))
+        app.switch_config_via(b, 'lclick')          # 切回 B
+        ck("正在运行的那份以内存为准（不会被外部改动顶掉）",
+           by_name(app, '新内容') is not None and by_name(app, '外部改动') is None,
+           names(app))
+    finally:
+        if app:
+            H.close_app(app)
+        sb.close()
+
+
+# ---------------------------------------------------------------- C11 改完切走不丢
+def c11_keep_edits():
+    ck.group("C11 在 A 里改布局 → 切到 B → 切回 A，修改还在")
+    sb = H.Sandbox()
+    app = None
+    try:
+        cfg_a = write_cfg(sb.path('A.json'), '640x480+100+100',
+                          [H.norm_btn(name='A1', x=20, y=20)])
+        cfg_b = write_cfg(sb.path('B.json'), '640x480+100+100',
+                          [H.norm_btn(name='B1')])
+        sw = mk_switch(cfg_lclick=cfg_b, cfg_rclick=cfg_a)   # 左键切 B，右键切 A
+        app = H.make_app(mod, H.base_config(buttons=[sw]))
+        app.root.update_idletasks()
+        b = app.buttons_config[0]
+
+        app.switch_config_via(b, 'rclick')
+        ck("先切到 A", by_name(app, 'A1') is not None, names(app))
+
+        # 在 A 里改布局：挪动已有按钮 + 新增一个 + 改窗口大小
+        a1 = by_name(app, 'A1')
+        a1['x'], a1['y'] = 300, 200
+        app.buttons_config.append(mod.sanitize_button(H.norm_btn(name='新增键')))
+        app.root.geometry('700x520+100+100')
+        app.root.update_idletasks()
+
+        app.switch_config_via(b, 'lclick')
+        ck("切到 B 成功", by_name(app, 'B1') is not None, names(app))
+
+        app.switch_config_via(b, 'rclick')
+        ck("切回 A 后被挪动的按钮还在原位",
+           by_name(app, 'A1') is not None
+           and (by_name(app, 'A1')['x'], by_name(app, 'A1')['y']) == (300, 200),
+           (by_name(app, 'A1') or {}).get('x'))
+        ck("切回 A 后新增的按钮还在", by_name(app, '新增键') is not None, names(app))
+
+        # 不只是内存里对 —— A.json 本身也被更新了
+        data = mod.read_config_json(cfg_a)
+        on_disk = {x.get('name'): x for x in (data or {}).get('buttons', [])}
+        ck("A.json 里挪动的位置写回去了",
+           on_disk.get('A1', {}).get('x') == 300, on_disk.get('A1'))
+        ck("A.json 里有新增的按钮", '新增键' in on_disk, list(on_disk))
     finally:
         if app:
             H.close_app(app)
@@ -452,6 +510,7 @@ def main():
     c8_layout_fallback()
     c9_export_import()
     c10_prune()
+    c11_keep_edits()
     return ck.summary()
 
 
