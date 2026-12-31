@@ -548,6 +548,10 @@ KB_GAP = 4            # 键与键之间的缝
 KB_PAD_X = 16         # 键盘左边距
 KB_PAD_Y = 52         # 键盘上边距：让开左上角的「退出 / 隐藏」
 KB_FONT_SIZE = 8      # 键位窄，字号要比普通按钮小一号
+
+# 默认键盘里这几个修饰键默认用「切换按下」：点一下锁住，再点一下解锁。
+# 鼠标只有一个，没法同时"按住 Ctrl"又去点别的键 —— 切换按下就是为这种情况准备的。
+KB_TOGGLE_KEYS = frozenset(('lctrl', 'rctrl', 'lshift', 'rshift', 'lalt', 'ralt'))
 KB_GEO = "960x420+60+60"     # 默认模式配套的窗口尺寸（键盘总宽 22.5u）
 
 # 半个键宽的空隙（只占位，不生成按钮）
@@ -633,12 +637,15 @@ def default_keyboard_buttons():
         y = int(round(KB_PAD_Y + yu * KB_UNIT))
         w = max(20, int(round(wu * KB_UNIT - KB_GAP)))
         h = max(20, int(round(hu * KB_UNIT - KB_GAP)))
-        btns.append({'x': x, 'y': y, 'w': w, 'h': h, 'name': label,
-                     'hover': '', 'lclick': key, 'rclick': '', 'mclick': '',
-                     'wheelup': '', 'wheeldown': '', 'shape': 'rect',
-                     # 键位只有 1u 宽，默认字号放不下 "Backspace" 这类长标签，
-                     # 键盘键统一用小一号，避免文字压到隔壁键上
-                     'font_size': KB_FONT_SIZE})
+        item = {'x': x, 'y': y, 'w': w, 'h': h, 'name': label,
+                'hover': '', 'lclick': key, 'rclick': '', 'mclick': '',
+                'wheelup': '', 'wheeldown': '', 'shape': 'rect',
+                # 键位只有 1u 宽，默认字号放不下 "Backspace" 这类长标签，
+                # 键盘键统一用小一号，避免文字压到隔壁键上
+                'font_size': KB_FONT_SIZE}
+        if key in KB_TOGGLE_KEYS:
+            item['lclick_mode'] = 'toggle'
+        btns.append(item)
 
     for rows in (_KB_MAIN, _KB_NAV, _KB_NUMPAD):
         for yu, x0, items in rows:
@@ -681,6 +688,7 @@ _RUNTIME_BTN_KEYS = frozenset((
     'last_visual_state', 'lclick_after_id', 'mclick_after_id',
     'rclick_after_id', 'hover_after_id', 'pressed_keys', 'seq_after_ids',
     'gradient_ids', 'deleted', 'glory_ring_ids', 'glory_dot_id', 'stick_cap_id',
+    'hover_toggled', 'lclick_toggled', 'rclick_toggled', 'mclick_toggled',
 ))
 
 
@@ -736,6 +744,9 @@ def sanitize_button(btn):
         btn.setdefault(f'{action}_press', CLICK_PRESS_MS)
         btn.setdefault(f'{action}_after_id', None)
         btn.setdefault(f'{action}_cancel_on_release', False)
+        btn.setdefault(f'{action}_toggled', False)     # 切换按下：当前是不是"按着"的那一半
+        # 按其他键后一起松开：别的按钮松开时，这个还按着的键跟着一起松
+        btn.setdefault(f'{action}_release_with_others', False)
     btn['gradient_ids'] = []
     btn['pressed_keys'] = {'hover': [], 'lclick': [], 'mclick': [], 'rclick': []}
     btn['seq_after_ids'] = {'hover': [], 'lclick': [], 'mclick': [], 'rclick': []}
@@ -783,8 +794,24 @@ def sanitize_button(btn):
     if btn.get('role') not in ('normal', 'config_switch'):
         btn['role'] = 'normal'
     for _a in ('lclick', 'mclick', 'rclick', 'hover'):
+        if btn.get(f'{_a}_mode') not in ('hold', 'click', 'toggle'):
+            btn[f'{_a}_mode'] = 'hold'
         btn[f'{_a}_interval'] = _num(btn.get(f'{_a}_interval'), 80, 10, 60000)
         btn[f'{_a}_press'] = _num(btn.get(f'{_a}_press'), CLICK_PRESS_MS, 0, 60000)
+        # 「一起松开」只有切换按下才谈得上（按住模式本来就是松手就松），
+        # 手改配置把它打开却没开切换按下时，直接补成切换按下，免得开关变成摆设
+        _rwo = btn.get(f'{_a}_release_with_others')
+        if isinstance(_rwo, bool):
+            pass
+        elif isinstance(_rwo, str):
+            _rwo = _rwo.strip().lower() in ('true', '1', 'yes', 'on')
+        elif isinstance(_rwo, (int, float)):
+            _rwo = (_rwo == 1)
+        else:
+            _rwo = False
+        btn[f'{_a}_release_with_others'] = bool(_rwo)
+        if btn[f'{_a}_release_with_others'] and btn[f'{_a}_mode'] != 'toggle':
+            btn[f'{_a}_mode'] = 'toggle'
     # ---- 切换配置按钮 ----
     # role 缺省 = 普通按键按钮。切换配置按钮只是"外形和行为像普通按钮"，
     # 但它按下时不发按键，而是把整份配置换成绑定的那个 json。
@@ -1663,7 +1690,9 @@ class FloatingApp:
                                       'pressed_keys', 'seq_after_ids',
                                       'gradient_ids', 'deleted',
                                       'glory_ring_ids', 'glory_dot_id',
-                                      'stick_cap_id']}
+                                      'stick_cap_id',
+                                      'hover_toggled', 'lclick_toggled',
+                                      'rclick_toggled', 'mclick_toggled']}
             clean_btns.append(clean_btn)
         return {
             'geometry': geo_to_save,
@@ -2250,6 +2279,7 @@ class FloatingApp:
     def redraw_all_buttons(self):
         # 重画会重排 buttons_config 的下标，旧的选中集合可能指到别的按钮上，先清掉
         self.clear_selection()
+        self._clear_toggles()      # 切换按下还压着的键先放掉，不然重绘后没人知道它按着
         self.canvas.delete("all")
         self.cursor_initialized = False
         self._full_reset_glory_joystick()
@@ -4161,18 +4191,23 @@ class FloatingApp:
         CARD_W = W - INNER * 2                    # 712
         ICON_X = CARD_W - 16 - (3 * 36 + 2 * 4)   # 三个图标右对齐（36 宽 + 4 间距）
         FIELD_X, FIELD_W = 78, 492
+        GROUP_FILL = "#23232B"                     # 「切换按下 / 一起松开」分组框底
+        GROUP_LINE = "#3A3A48"                     # 分组框描边（开「一起松开」时变蓝）
 
         entries, mode_vars, interval_vars, press_vars, cancel_vars = {}, {}, {}, {}, {}
+        toggle_vars = {}
+        together_vars = {}      # 「按其他键后一起松开」开关
+        group_cards = {}        # 两个开关共用的分组框（开「一起松开」时描边变蓝）
         page = tk.Frame(top, bg=COLOR_PANEL)
         page.pack(fill="both", expand=True)
 
         def section(title):
             tk.Label(page, text=title, bg=COLOR_PANEL, fg=COLOR_TEXT_FAINT,
-                     font=(UI_FONT, 10)).pack(anchor="w", padx=INNER + 4, pady=(0, 7))
+                     font=(UI_FONT, 10)).pack(anchor="w", padx=INNER + 4, pady=(0, 4))
 
         def new_card(height):
             c = Card(page, height=height)
-            c.pack(fill="x", padx=INNER, pady=(0, 12))
+            c.pack(fill="x", padx=INNER, pady=(0, 8))
             return c
 
         def icons(parent, target_entry, y):
@@ -4188,21 +4223,21 @@ class FloatingApp:
         is_switch = btn.get('role') == 'config_switch'
         tk.Label(page, text="切换配置按钮" if is_switch else "按钮设置",
                  bg=COLOR_PANEL, fg=COLOR_TEXT,
-                 font=(UI_FONT, 20, "bold")).pack(anchor="w", padx=INNER, pady=(20, 2))
+                 font=(UI_FONT, 20, "bold")).pack(anchor="w", padx=INNER, pady=(12, 2))
         tk.Label(page,
                  text=("每个动作绑一份配置，并指定这块按钮在那份配置里出现的位置"
                        if is_switch else
                        "名称与按键改完点保存立即生效　·　右侧三个图标：键盘 / 手柄 / 插入延迟"),
                  bg=COLOR_PANEL, fg=COLOR_TEXT_FAINT,
-                 font=(UI_FONT, 10)).pack(anchor="w", padx=INNER + 2, pady=(0, 16))
+                 font=(UI_FONT, 10)).pack(anchor="w", padx=INNER + 2, pady=(0, 8))
 
         # ---------- 名称 ----------
         # 分组标题已经写了「名称」，卡片里就不再重复一遍标签，
         # 让输入框通栏铺满 —— iOS「重命名」那种一行到底的干净感。
         section("名称")
-        card = new_card(64)
-        fld = RoundField(card, btn.get('name', ''), width=CARD_W - 40, height=40)
-        fld.place(x=20, y=12)
+        card = new_card(54)
+        fld = RoundField(card, btn.get('name', ''), width=CARD_W - 40, height=38)
+        fld.place(x=20, y=8)
         entries['name'] = fld
 
         cfg_vars, cfg_chips, cfg_pos_btns = {}, {}, {}
@@ -4350,55 +4385,112 @@ class FloatingApp:
             section("按键映射")
             for k, txt in (('lclick', '左键'), ('mclick', '中键'),
                            ('hover', '悬浮'), ('rclick', '右键')):
-                card = new_card(100)
+                card = new_card(132)
                 tk.Label(card, text=txt, bg=COLOR_CARD, fg=COLOR_TEXT_DIM,
-                         font=(UI_FONT, 11)).place(x=20, y=24)
-                fld = RoundField(card, btn.get(k, ''), width=FIELD_W, height=40)
-                fld.place(x=FIELD_X, y=12)
+                         font=(UI_FONT, 11)).place(x=20, y=20)
+                fld = RoundField(card, btn.get(k, ''), width=FIELD_W, height=36)
+                fld.place(x=FIELD_X, y=10)
                 entries[k] = fld
-                icons(card, fld, 14)
+                icons(card, fld, 10)
 
                 # 第二行：连点开关 + 间隔 + 按住 + 提前松开
-                sw = ToggleSwitch(card, btn.get(f'{k}_mode', 'hold') == 'click')
-                sw.place(x=20, y=62)
+                # 「连点」和「切换按下」互斥：两个都开就没法判断该按哪种方式触发
+                def _refresh_group(kk):
+                    g = group_cards.get(kk)
+                    if g is None:
+                        return
+                    # 开了「一起松开」就把整框描成蓝色：这两个是一套的
+                    g._line = COLOR_ACCENT if together_vars[kk].get() else GROUP_LINE
+                    g._redraw()
+
+                def _mode_exclusive(kk, which, value):
+                    if which == 'click':
+                        if value:
+                            toggle_vars[kk].set(False)
+                            together_vars[kk].set(False)     # 连点和这一套互斥
+                    elif which == 'toggle':
+                        if value:
+                            mode_vars[kk].set(False)
+                        else:
+                            together_vars[kk].set(False)     # 没有切换按下，「一起松开」无处可站
+                    else:                                   # together
+                        if value:
+                            # 「一起松开」只在切换按下下才有意义：顺手把切换按下打开
+                            mode_vars[kk].set(False)
+                            toggle_vars[kk].set(True)
+                    _refresh_group(kk)
+
+                sw = ToggleSwitch(card, btn.get(f'{k}_mode', 'hold') == 'click',
+                                  command=lambda v, kk=k: _mode_exclusive(kk, 'click', v))
+                sw.place(x=20, y=54)
                 mode_vars[k] = sw
                 tk.Label(card, text="连点", bg=COLOR_CARD, fg=COLOR_TEXT,
-                         font=(UI_FONT, 11)).place(x=66, y=64)
+                         font=(UI_FONT, 11)).place(x=66, y=56)
                 tk.Label(card, text="间隔", bg=COLOR_CARD, fg=COLOR_TEXT_FAINT,
-                         font=(UI_FONT, 11)).place(x=112, y=64)
+                         font=(UI_FONT, 11)).place(x=112, y=56)
                 interval_var = tk.StringVar(value=str(btn.get(f'{k}_interval', 80)))
                 interval_vars[k] = interval_var
                 RoundField(card, width=64, height=30, textvariable=interval_var,
-                           justify="center", font=(UI_FONT, 11)).place(x=150, y=60)
+                           justify="center", font=(UI_FONT, 11)).place(x=150, y=52)
                 tk.Label(card, text="ms", bg=COLOR_CARD, fg=COLOR_TEXT_FAINT,
-                         font=(UI_FONT, 10)).place(x=218, y=66)
+                         font=(UI_FONT, 10)).place(x=218, y=58)
                 tk.Label(card, text="按住", bg=COLOR_CARD, fg=COLOR_TEXT_FAINT,
-                         font=(UI_FONT, 11)).place(x=254, y=64)
+                         font=(UI_FONT, 11)).place(x=254, y=56)
                 press_var = tk.StringVar(value=str(btn.get(f'{k}_press', CLICK_PRESS_MS)))
                 press_vars[k] = press_var
                 RoundField(card, width=64, height=30, textvariable=press_var,
-                           justify="center", font=(UI_FONT, 11)).place(x=292, y=60)
+                           justify="center", font=(UI_FONT, 11)).place(x=292, y=52)
                 tk.Label(card, text="ms", bg=COLOR_CARD, fg=COLOR_TEXT_FAINT,
-                         font=(UI_FONT, 10)).place(x=360, y=66)
+                         font=(UI_FONT, 10)).place(x=360, y=58)
 
-                tk.Frame(card, bg="#33333F", width=1, height=22).place(x=396, y=63)
+                tk.Frame(card, bg="#33333F", width=1, height=22).place(x=396, y=55)
                 csw = ToggleSwitch(card, btn.get(f'{k}_cancel_on_release', False))
-                csw.place(x=414, y=62)
+                csw.place(x=414, y=54)
                 cancel_vars[k] = csw
                 tk.Label(card, text="提前松开关闭后续", bg=COLOR_CARD, fg=COLOR_TEXT_DIM,
-                         font=(UI_FONT, 10)).place(x=460, y=65)
+                         font=(UI_FONT, 10)).place(x=460, y=57)
+
+                # 第三行：「切换按下」+「按其他键后一起松开」关在同一个框里。
+                # 这两个必须一眼看出是一套：先锁住修饰键，再让别的键松手时带它一起松。
+                grp = Card(card, height=36, radius=10, bg=COLOR_CARD,
+                           fill=GROUP_FILL, line=GROUP_LINE)
+                grp.configure(width=CARD_W - 32)
+                grp.place(x=16, y=88)
+                group_cards[k] = grp
+                tg = ToggleSwitch(grp, btn.get(f'{k}_mode') == 'toggle', bg=GROUP_FILL,
+                                  command=lambda v, kk=k: _mode_exclusive(kk, 'toggle', v))
+                toggle_vars[k] = tg
+                lab1 = tk.Label(grp, text="切换按下", bg=GROUP_FILL, fg=COLOR_TEXT,
+                                font=(UI_FONT, 11))
+                arrow = tk.Label(grp, text="→", bg=GROUP_FILL, fg=COLOR_TEXT_FAINT,
+                                 font=(UI_FONT, 11))
+                tw = ToggleSwitch(grp, btn.get(f'{k}_release_with_others', False),
+                                  bg=GROUP_FILL,
+                                  command=lambda v, kk=k: _mode_exclusive(kk, 'together', v))
+                together_vars[k] = tw
+                lab2 = tk.Label(grp, text="按其他键后一起松开", bg=GROUP_FILL, fg=COLOR_TEXT,
+                                font=(UI_FONT, 11))
+                hint = tk.Label(grp, text="例：Ctrl+V，松开 V 时 Ctrl 一起松开",
+                                bg=GROUP_FILL, fg=COLOR_TEXT_FAINT,
+                                font=(UI_FONT, 9))
+                # 按实际字号横着排过去：不同字体下中文宽度不一样，写死 x 必然压字
+                gx = 14
+                for w_, gap in ((tg, 6), (lab1, 12), (arrow, 12), (tw, 6), (lab2, 14), (hint, 0)):
+                    w_.place(x=gx, y=max(0, (36 - w_.winfo_reqheight()) // 2))
+                    gx += w_.winfo_reqwidth() + gap
+                _refresh_group(k)
 
             # ---------- 滚轮 ----------
             section("滚轮")
-            card = new_card(100)
+            card = new_card(90)
             for i, (k, txt) in enumerate((('wheelup', '滚轮上'), ('wheeldown', '滚轮下'))):
-                y = 12 + i * 42
+                y = 10 + i * 38
                 tk.Label(card, text=txt, bg=COLOR_CARD, fg=COLOR_TEXT_DIM,
-                         font=(UI_FONT, 11)).place(x=20, y=y + 9)
-                fld = RoundField(card, btn.get(k, ''), width=FIELD_W, height=34)
+                         font=(UI_FONT, 11)).place(x=20, y=y + 7)
+                fld = RoundField(card, btn.get(k, ''), width=FIELD_W, height=32)
                 fld.place(x=FIELD_X, y=y)
                 entries[k] = fld
-                icons(card, fld, y - 1)
+                icons(card, fld, y - 2)
 
         # ---------- 底部操作 ----------
         def save():
@@ -4422,7 +4514,12 @@ class FloatingApp:
                     val = entries[k].get()
                 btn[k] = val
             for action in ['lclick', 'mclick', 'rclick', 'hover']:
-                btn[f'{action}_mode'] = 'click' if mode_vars[action].get() else 'hold'
+                if toggle_vars[action].get():
+                    btn[f'{action}_mode'] = 'toggle'
+                elif mode_vars[action].get():
+                    btn[f'{action}_mode'] = 'click'
+                else:
+                    btn[f'{action}_mode'] = 'hold'
                 try:
                     interval = int(interval_vars[action].get())
                     if interval < 10: interval = 10
@@ -4436,6 +4533,10 @@ class FloatingApp:
                 except:
                     btn[f'{action}_press'] = CLICK_PRESS_MS
                 btn[f'{action}_cancel_on_release'] = cancel_vars[action].get()
+                # 「一起松开」只对切换按下有意义：不是切换按下就存 False
+                btn[f'{action}_release_with_others'] = bool(
+                    together_vars[action].get()
+                    and btn[f'{action}_mode'] == 'toggle')
             self.canvas.itemconfigure(btn['id_text'], text=btn['name'])
             top.destroy()
 
@@ -4445,9 +4546,9 @@ class FloatingApp:
             top.destroy()
 
         PillButton(page, "保存", save, kind="primary", bg=COLOR_PANEL,
-                   height=48, min_width=CARD_W, font_size=12).pack(padx=INNER, pady=(26, 10))
+                   height=46, min_width=CARD_W, font_size=12).pack(padx=INNER, pady=(12, 8))
         PillButton(page, "删除按钮", delete, kind="danger", bg=COLOR_PANEL,
-                   height=42, min_width=CARD_W, font_size=11).pack(padx=INNER, pady=(0, 20))
+                   height=40, min_width=CARD_W, font_size=11).pack(padx=INNER, pady=(0, 12))
 
         # ---------- 按内容定尺寸 + 相对主窗口居中 ----------
         top.update_idletasks()
@@ -4697,6 +4798,9 @@ class FloatingApp:
 
     def _action_active(self, btn, action):
         """这个动作还该不该继续按住"""
+        # 切换按下：只要没被第二次触发松掉，就一直按着（鼠标早就离开了也算）
+        if btn.get(f'{action}_toggled'):
+            return True
         if action == 'hover': return bool(btn.get('active_hover'))
         try:
             idx = self.buttons_config.index(btn)
@@ -4768,6 +4872,85 @@ class FloatingApp:
             self._cancel_sequence(btn, action)
         else:
             self._release_pressed(btn, action)
+
+    def _toggle_action(self, btn, action, keys_str):
+        """切换按下：触发一次按下并保持，再触发一次松开。
+
+        和「按住」的区别：鼠标离开 / 松开按键都不放手，只有下一次触发才松。
+        典型用途是 Ctrl / Shift / Alt —— 点一下锁住，再点一下解锁，
+        不用一直把鼠标停在那个键上。
+        """
+        flag = f'{action}_toggled'
+        if btn.get(flag):
+            btn[flag] = False
+            self._cancel_sequence(btn, action)     # 取消没走完的延迟步骤 + 松开已按下的键
+            # 这一下是真的松开了：别的开了「一起松开」的按钮跟着松
+            try:
+                self._notify_other_release(btn)
+            except Exception:
+                logging.exception("一起松开失败")
+            return False
+        btn[flag] = True
+        self.start_hold_sequence(btn, keys_str, action)
+        return True
+
+    def _clear_toggles(self):
+        """把「切换按下」还按着的键全部松开（重绘 / 切模式 / 退出运行态时调用）。
+
+        不清的话：切回编辑模式后 Ctrl 还压着，表现为"键盘卡键"。
+        """
+        for btn in list(self.buttons_config):
+            if not isinstance(btn, dict):
+                continue
+            for action in ('hover', 'lclick', 'mclick', 'rclick'):
+                if btn.get(f'{action}_toggled'):
+                    btn[f'{action}_toggled'] = False
+                    try:
+                        self._cancel_sequence(btn, action)
+                    except Exception:
+                        logging.exception("切换按下释放失败")
+
+    # ---- 按其他键后一起松开 ----
+    def _action_really_held(self, idx, btn, action):
+        """这个动作此刻是不是真的按着东西（键还压着 / 连点还在跑 / 还有没走完的步骤）。"""
+        try:
+            if (idx, action) in self._click_tokens:
+                return True
+            if btn['pressed_keys'].get(action):
+                return True
+            if btn['seq_after_ids'].get(action):
+                return True
+        except Exception:
+            return True
+        return False
+
+    def _notify_other_release(self, src_btn):
+        """别的按钮刚刚真的松开了：把开了「按其他键后一起松开」还按着的键一起放掉。
+
+        例：Ctrl 是切换按下 + 一起松开，V 是普通按住 —— 按住 V 时 Ctrl 一直压着，
+        松开 V 的那一刻 Ctrl 跟着松。src_btn 自己不算（自己松开不代表别人也要松）。
+        """
+        if getattr(self, '_releasing_others', False):
+            return                      # 我们自己放掉的键不再往外传染，避免连环误松
+        targets = []
+        for b in list(self.buttons_config):
+            if not isinstance(b, dict) or b is src_btn:
+                continue
+            for a in ('hover', 'lclick', 'mclick', 'rclick'):
+                if b.get(f'{a}_toggled') and b.get(f'{a}_release_with_others'):
+                    targets.append((b, a))
+        if not targets:
+            return
+        self._releasing_others = True
+        try:
+            for b, a in targets:
+                b[f'{a}_toggled'] = False
+                try:
+                    self._cancel_sequence(b, a)
+                except Exception:
+                    logging.exception("一起松开失败")
+        finally:
+            self._releasing_others = False
 
     def execute_wheel_sequence(self, keys_str):
         seq = self._parse_sequence(keys_str)
@@ -4939,6 +5122,7 @@ class FloatingApp:
                     pass
                 btn[f'{action}_after_id'] = None
             btn['active_hover'] = False
+        self._clear_toggles()
         self.holding_btn_left = None
         self.holding_btn_right = None
         self.holding_btn_middle = None
@@ -5138,16 +5322,26 @@ class FloatingApp:
                     self.holding_btn_right = self.glory_active_btn_idx
                     if btn.get('rclick_mode') == 'click':
                         self._start_click_loop(self.glory_active_btn_idx, 'rclick')
+                    elif btn.get('rclick_mode') == 'toggle':
+                        self._toggle_action(btn, 'rclick', btn['rclick'])
                     else:
                         self.start_hold_sequence(btn, btn['rclick'], 'rclick')
             else:
                 if self.glory_right_held:
                     self.glory_right_held = False
                     self.holding_btn_right = None
+                    was_held = self._action_really_held(self.glory_active_btn_idx, btn, 'rclick')
                     if btn.get('rclick_mode') == 'click':
                         self._stop_click_loop(self.glory_active_btn_idx, 'rclick')
+                    elif btn.get('rclick_mode') == 'toggle':
+                        pass        # 切换按下：松开鼠标不松键
                     else:
                         self.release_hold(btn, 'rclick')
+                    if was_held and btn.get('rclick_mode') != 'toggle':
+                        try:
+                            self._notify_other_release(btn)
+                        except Exception:
+                            logging.exception("一起松开失败")
 
             # 中键
             if middle_is_down:
@@ -5156,16 +5350,26 @@ class FloatingApp:
                     self.holding_btn_middle = self.glory_active_btn_idx
                     if btn.get('mclick_mode') == 'click':
                         self._start_click_loop(self.glory_active_btn_idx, 'mclick')
+                    elif btn.get('mclick_mode') == 'toggle':
+                        self._toggle_action(btn, 'mclick', btn.get('mclick', ''))
                     else:
                         self.start_hold_sequence(btn, btn.get('mclick', ''), 'mclick')
             else:
                 if self.glory_middle_held:
                     self.glory_middle_held = False
                     self.holding_btn_middle = None
+                    was_held = self._action_really_held(self.glory_active_btn_idx, btn, 'mclick')
                     if btn.get('mclick_mode') == 'click':
                         self._stop_click_loop(self.glory_active_btn_idx, 'mclick')
+                    elif btn.get('mclick_mode') == 'toggle':
+                        pass        # 切换按下：松开鼠标不松键
                     else:
                         self.release_hold(btn, 'mclick')
+                    if was_held and btn.get('mclick_mode') != 'toggle':
+                        try:
+                            self._notify_other_release(btn)
+                        except Exception:
+                            logging.exception("一起松开失败")
 
             if (not self.glory_left_active and not self.glory_right_held and not self.glory_middle_held):
                 self.glory_active_btn_idx = None
@@ -5340,6 +5544,8 @@ class FloatingApp:
                 if (idx, 'hover') not in self._click_tokens:
                     self._start_click_loop(idx, 'hover')
                 return
+            if btn.get('hover_mode') == 'toggle' and not btn.get('hover_toggled'):
+                return          # 切换按下、当前是"松开"那一半：鼠标停在上面也不该按
             seq_str = (btn.get('hover') or '').strip()
             if not seq_str:
                 return
@@ -5400,6 +5606,10 @@ class FloatingApp:
                 if left: target_state = 'active_left'
                 if right: target_state = 'active_right'
                 if middle: target_state = 'active_middle'
+            # 切换按下还按着的那一半：不管鼠标在不在上面，都按「按下」的样子亮着
+            if any(btn.get(f'{a}_toggled') for a in ('hover', 'lclick', 'rclick', 'mclick')):
+                if 'active' not in target_state:
+                    target_state = 'active_left'
             if btn.get('last_visual_state') != target_state:
                 is_knob = btn.get('shape') == 'circle'
                 outline = COLOR_RUN_STROKE
@@ -5434,6 +5644,8 @@ class FloatingApp:
                 btn['active_hover'] = True
                 if btn.get('hover_mode') == 'click':
                     self._start_click_loop(idx, 'hover')
+                elif btn.get('hover_mode') == 'toggle':
+                    self._toggle_action(btn, 'hover', btn['hover'])
                 else:
                     self.start_hold_sequence(btn, btn['hover'], 'hover')
             if left and not self.left_was_down:
@@ -5442,6 +5654,8 @@ class FloatingApp:
                     self._request_config_switch(btn, 'lclick')
                 elif btn.get('lclick_mode') == 'click':
                     self._start_click_loop(idx, 'lclick')
+                elif btn.get('lclick_mode') == 'toggle':
+                    self._toggle_action(btn, 'lclick', btn['lclick'])
                 else:
                     self.start_hold_sequence(btn, btn['lclick'], 'lclick')
             if right and not self.right_was_down:
@@ -5450,6 +5664,8 @@ class FloatingApp:
                     self._request_config_switch(btn, 'rclick')
                 elif btn.get('rclick_mode') == 'click':
                     self._start_click_loop(idx, 'rclick')
+                elif btn.get('rclick_mode') == 'toggle':
+                    self._toggle_action(btn, 'rclick', btn['rclick'])
                 else:
                     self.start_hold_sequence(btn, btn['rclick'], 'rclick')
             if middle and not self.middle_was_down:
@@ -5458,14 +5674,19 @@ class FloatingApp:
                     self._request_config_switch(btn, 'mclick')
                 elif btn.get('mclick_mode') == 'click':
                     self._start_click_loop(idx, 'mclick')
+                elif btn.get('mclick_mode') == 'toggle':
+                    self._toggle_action(btn, 'mclick', btn.get('mclick', ''))
                 else:
                     self.start_hold_sequence(btn, btn.get('mclick', ''), 'mclick')
         # 松开本帧真正离开的按钮。放在最后一步：这样同一帧内「新按下的」已经先执行，
         # 共用键的持有计数就不会被"先松后按"短暂清零。
         for idx, btn in stale:
+            was_held = self._action_really_held(idx, btn, 'hover')
             try:
                 if btn.get('hover_mode') == 'click':
                     self._stop_click_loop(idx, 'hover')
+                elif btn.get('hover_mode') == 'toggle':
+                    pass        # 切换按下：鼠标离开不松手，等下一次触发
                 else:
                     self.release_hold(btn, 'hover')
             except Exception:
@@ -5474,25 +5695,47 @@ class FloatingApp:
                 logging.exception("悬停释放失败")
             else:
                 btn['active_hover'] = False
+                # 真的松开了（切换按下那种"不松手"的不算）→ 通知开了「一起松开」的按钮
+                if was_held and btn.get('hover_mode') != 'toggle':
+                    try:
+                        self._notify_other_release(btn)
+                    except Exception:
+                        logging.exception("一起松开失败")
         if not left and self.left_was_down and self.holding_btn_left is not None:
             idx = self.holding_btn_left
             if 0 <= idx < len(self.buttons_config):
                 btn = self.buttons_config[idx]
                 # ★ 不再判断 deleted / shape：按钮就算被删了、是荣耀摇杆，
                 #   已经按下去的键也必须放掉，否则会一直卡在按下状态
+                was_held = self._action_really_held(idx, btn, 'lclick')
                 if btn.get('lclick_mode') == 'click':
                     self._stop_click_loop(idx, 'lclick')
+                elif btn.get('lclick_mode') == 'toggle':
+                    pass        # 切换按下：松开鼠标不松键
                 else:
                     self.release_hold(btn, 'lclick')
+                if was_held and btn.get('lclick_mode') != 'toggle':
+                    try:
+                        self._notify_other_release(btn)
+                    except Exception:
+                        logging.exception("一起松开失败")
             self.holding_btn_left = None
         if not right and self.right_was_down and self.holding_btn_right is not None:
             idx = self.holding_btn_right
             if 0 <= idx < len(self.buttons_config):
                 btn = self.buttons_config[idx]
+                was_held = self._action_really_held(idx, btn, 'rclick')
                 if btn.get('rclick_mode') == 'click':
                     self._stop_click_loop(idx, 'rclick')
+                elif btn.get('rclick_mode') == 'toggle':
+                    pass        # 切换按下：松开鼠标不松键
                 else:
                     self.release_hold(btn, 'rclick')
+                if was_held and btn.get('rclick_mode') != 'toggle':
+                    try:
+                        self._notify_other_release(btn)
+                    except Exception:
+                        logging.exception("一起松开失败")
             # ★ 和左边保持一致：无论按钮还在不在，holding 都要清。
             #   放在 if 里面的话，按钮被删掉时 holding 永远清不掉。
             self.holding_btn_right = None
@@ -5500,10 +5743,18 @@ class FloatingApp:
             idx = self.holding_btn_middle
             if 0 <= idx < len(self.buttons_config):
                 btn = self.buttons_config[idx]
+                was_held = self._action_really_held(idx, btn, 'mclick')
                 if btn.get('mclick_mode') == 'click':
                     self._stop_click_loop(idx, 'mclick')
+                elif btn.get('mclick_mode') == 'toggle':
+                    pass        # 切换按下：松开鼠标不松键
                 else:
                     self.release_hold(btn, 'mclick')
+                if was_held and btn.get('mclick_mode') != 'toggle':
+                    try:
+                        self._notify_other_release(btn)
+                    except Exception:
+                        logging.exception("一起松开失败")
             self.holding_btn_middle = None
         self._last_buttons_frame = self._frame_id     # 本帧完整走完
 
