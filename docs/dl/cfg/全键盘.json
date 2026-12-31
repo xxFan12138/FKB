@@ -33,7 +33,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 134,
@@ -66,7 +70,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 193,
@@ -99,7 +107,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 251,
@@ -132,7 +144,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 311,
@@ -165,7 +181,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 399,
@@ -198,7 +218,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 458,
@@ -231,7 +255,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 516,
@@ -264,7 +292,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 576,
@@ -297,7 +329,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 664,
@@ -330,7 +366,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 723,
@@ -363,7 +403,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 781,
@@ -396,7 +440,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 841,
@@ -429,7 +477,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 16,
@@ -462,7 +514,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 75,
@@ -495,7 +551,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 134,
@@ -528,7 +588,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 193,
@@ -561,7 +625,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 251,
@@ -594,7 +662,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 311,
@@ -627,7 +699,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 369,
@@ -660,7 +736,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 428,
@@ -693,7 +773,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 487,
@@ -726,7 +810,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 546,
@@ -759,7 +847,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 605,
@@ -792,7 +884,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 664,
@@ -825,7 +921,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 723,
@@ -858,7 +958,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 781,
@@ -891,7 +995,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 16,
@@ -924,7 +1032,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 104,
@@ -957,7 +1069,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 163,
@@ -990,7 +1106,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 222,
@@ -1023,7 +1143,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 281,
@@ -1056,7 +1180,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 340,
@@ -1089,7 +1217,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 399,
@@ -1122,7 +1254,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 458,
@@ -1155,7 +1291,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 516,
@@ -1188,7 +1328,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 576,
@@ -1221,7 +1365,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 634,
@@ -1254,7 +1402,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 693,
@@ -1287,7 +1439,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 752,
@@ -1320,7 +1476,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 811,
@@ -1353,7 +1513,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 16,
@@ -1386,7 +1550,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 119,
@@ -1419,7 +1587,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 178,
@@ -1452,7 +1624,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 237,
@@ -1485,7 +1661,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 295,
@@ -1518,7 +1698,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 355,
@@ -1551,7 +1735,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 414,
@@ -1584,7 +1772,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 472,
@@ -1617,7 +1809,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 532,
@@ -1650,7 +1846,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 590,
@@ -1683,7 +1883,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 649,
@@ -1716,7 +1920,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 708,
@@ -1749,7 +1957,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 767,
@@ -1782,7 +1994,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 16,
@@ -1799,7 +2015,7 @@
       "shape": "rect",
       "font_size": 8,
       "joystick": "left",
-      "lclick_mode": "hold",
+      "lclick_mode": "toggle",
       "lclick_interval": 80,
       "lclick_press": 20,
       "lclick_cancel_on_release": false,
@@ -1815,7 +2031,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": true,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 148,
@@ -1848,7 +2068,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 207,
@@ -1881,7 +2105,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 267,
@@ -1914,7 +2142,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 325,
@@ -1947,7 +2179,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 384,
@@ -1980,7 +2216,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 443,
@@ -2013,7 +2253,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 502,
@@ -2046,7 +2290,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 560,
@@ -2079,7 +2327,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 620,
@@ -2112,7 +2364,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 678,
@@ -2145,7 +2401,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 737,
@@ -2162,7 +2422,7 @@
       "shape": "rect",
       "font_size": 8,
       "joystick": "left",
-      "lclick_mode": "hold",
+      "lclick_mode": "toggle",
       "lclick_interval": 80,
       "lclick_press": 20,
       "lclick_cancel_on_release": false,
@@ -2178,7 +2438,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": true,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 16,
@@ -2195,7 +2459,7 @@
       "shape": "rect",
       "font_size": 8,
       "joystick": "left",
-      "lclick_mode": "hold",
+      "lclick_mode": "toggle",
       "lclick_interval": 80,
       "lclick_press": 20,
       "lclick_cancel_on_release": false,
@@ -2211,7 +2475,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": true,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 90,
@@ -2228,7 +2496,7 @@
       "shape": "rect",
       "font_size": 8,
       "joystick": "left",
-      "lclick_mode": "hold",
+      "lclick_mode": "toggle",
       "lclick_interval": 80,
       "lclick_press": 20,
       "lclick_cancel_on_release": false,
@@ -2244,7 +2512,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": true,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 163,
@@ -2261,7 +2533,7 @@
       "shape": "rect",
       "font_size": 8,
       "joystick": "left",
-      "lclick_mode": "hold",
+      "lclick_mode": "toggle",
       "lclick_interval": 80,
       "lclick_press": 20,
       "lclick_cancel_on_release": false,
@@ -2277,7 +2549,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": true,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 237,
@@ -2310,7 +2586,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 678,
@@ -2327,7 +2607,7 @@
       "shape": "rect",
       "font_size": 8,
       "joystick": "left",
-      "lclick_mode": "hold",
+      "lclick_mode": "toggle",
       "lclick_interval": 80,
       "lclick_press": 20,
       "lclick_cancel_on_release": false,
@@ -2343,7 +2623,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": true,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 752,
@@ -2376,7 +2660,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 825,
@@ -2393,7 +2681,7 @@
       "shape": "rect",
       "font_size": 8,
       "joystick": "left",
-      "lclick_mode": "hold",
+      "lclick_mode": "toggle",
       "lclick_interval": 80,
       "lclick_press": 20,
       "lclick_cancel_on_release": false,
@@ -2409,7 +2697,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": true,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 914,
@@ -2442,7 +2734,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 973,
@@ -2475,7 +2771,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 1032,
@@ -2508,7 +2808,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 914,
@@ -2541,7 +2845,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 973,
@@ -2574,7 +2882,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 1032,
@@ -2607,7 +2919,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 914,
@@ -2640,7 +2956,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 973,
@@ -2673,7 +2993,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 1032,
@@ -2706,7 +3030,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 973,
@@ -2739,7 +3067,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 914,
@@ -2772,7 +3104,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 973,
@@ -2805,7 +3141,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 1032,
@@ -2838,7 +3178,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 1106,
@@ -2871,7 +3215,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 1164,
@@ -2904,7 +3252,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 1223,
@@ -2937,7 +3289,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 1282,
@@ -2970,7 +3326,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 1106,
@@ -3003,7 +3363,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 1164,
@@ -3036,7 +3400,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 1223,
@@ -3069,7 +3437,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 1106,
@@ -3102,7 +3474,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 1164,
@@ -3135,7 +3511,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 1223,
@@ -3168,7 +3548,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 1106,
@@ -3201,7 +3585,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 1164,
@@ -3234,7 +3622,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 1223,
@@ -3267,7 +3659,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 1106,
@@ -3300,7 +3696,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 1223,
@@ -3333,7 +3733,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 1282,
@@ -3366,7 +3770,11 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     },
     {
       "x": 1282,
@@ -3399,9 +3807,13 @@
       "hover_interval": 80,
       "hover_press": 20,
       "hover_cancel_on_release": false,
-      "role": "normal"
+      "role": "normal",
+      "lclick_release_with_others": false,
+      "mclick_release_with_others": false,
+      "rclick_release_with_others": false,
+      "hover_release_with_others": false
     }
   ],
-  "ball_x": null,
-  "ball_y": null
+  "ball_x": 2480,
+  "ball_y": 0
 }

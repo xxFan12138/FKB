@@ -130,10 +130,15 @@ def t2_default_keyboard():
         for name in ('LCtrl', 'RCtrl', 'LShift', 'RShift', 'LAlt', 'RAlt'):
             ck(f"{name} 默认切换按下", by_name[name]['lclick_mode'] == 'toggle',
                by_name[name]['lclick_mode'])
+            ck(f"{name} 默认「一起松开」", by_name[name]['lclick_release_with_others'] is True,
+               by_name[name].get('lclick_release_with_others'))
         others = [b for b in app.buttons_config
                   if b['name'] not in ('LCtrl', 'RCtrl', 'LShift', 'RShift', 'LAlt', 'RAlt')]
         ck("其余键仍是按住", all(b['lclick_mode'] == 'hold' for b in others),
            sorted({b['lclick_mode'] for b in others}))
+        ck("其余键没开「一起松开」",
+           all(not b['lclick_release_with_others'] for b in others),
+           sorted({b['name'] for b in others if b['lclick_release_with_others']}))
         ck("切换按下的键正好 6 个",
            sum(1 for b in app.buttons_config if b['lclick_mode'] == 'toggle') == 6)
         ck("Win / Menu 不在切换按下之列",

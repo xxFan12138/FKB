@@ -644,7 +644,10 @@ def default_keyboard_buttons():
                 # 键盘键统一用小一号，避免文字压到隔壁键上
                 'font_size': KB_FONT_SIZE}
         if key in KB_TOGGLE_KEYS:
+            # Ctrl / Shift / Alt：默认就是「切换按下」+「按其他键后一起松开」——
+            # 点一下锁住，接着按别的键（Ctrl+V），松开 V 的那一刻 Ctrl 跟着松。
             item['lclick_mode'] = 'toggle'
+            item['lclick_release_with_others'] = True
         btns.append(item)
 
     for rows in (_KB_MAIN, _KB_NAV, _KB_NUMPAD):
